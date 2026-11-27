@@ -1,3 +1,6 @@
 from django.contrib import admin
+from .models import Empresa, RepresentanteEmpresa, OfertaEmpleo
 
-# Register your models here.
+admin.site.register(Empresa)
+admin.site.register(RepresentanteEmpresa)
+admin.site.register(OfertaEmpleo)

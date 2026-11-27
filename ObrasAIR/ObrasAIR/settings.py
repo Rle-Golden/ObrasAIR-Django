@@ -37,10 +37,13 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'django.contrib.oferta_empleo.apps.OfertaEmpleoConfig',
-    'django.contrib.usuarios.apps.UsuariosConfig',
-    'django.contrib.postulaciones.apps.PostulacionesConfig',
+    
+    'usuarios.apps.UsuariosConfig',
+    'oferta_empleo.apps.OfertaEmpleoConfig',
+    'postulaciones.apps.PostulacionesConfig',
 ]
+
+AUTH_USER_MODEL = 'usuarios.Usuario'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
