@@ -1,0 +1,263 @@
+/* Mi perfil. Se apoya en index_style.css y admin.css (banda, paneles, botones). */
+
+.perfil-card {
+	position: relative;
+	z-index: 2;
+	margin-top: -78px;
+	display: flex;
+	align-items: center;
+	gap: 24px;
+	flex-wrap: wrap;
+	background: var(--white);
+	border-radius: 18px;
+	box-shadow: var(--shadow-lg);
+	padding: 26px 30px;
+}
+
+.perfil-avatar {
+	flex: none;
+	width: 92px;
+	height: 92px;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	background: linear-gradient(135deg, var(--navy-light), var(--blue));
+	color: var(--white);
+	font: 800 36px 'Barlow Condensed', sans-serif;
+	letter-spacing: 1px;
+	box-shadow: 0 12px 26px -12px rgba(14, 165, 233, .8);
+}
+
+.perfil-id {
+	flex: 1 1 260px;
+	min-width: 0;
+}
+
+.perfil-id h2 {
+	font: 800 34px/1.05 'Barlow Condensed', sans-serif;
+	margin-bottom: 10px;
+}
+
+.chips-perfil {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+
+.chip {
+	font-size: 12.5px;
+	font-weight: 700;
+	padding: 4px 12px;
+	border-radius: 99px;
+}
+
+.chip.rol {
+	background: var(--navy);
+	color: var(--white);
+}
+
+.chip.on {
+	background: var(--blue-pale);
+	color: var(--blue-deep);
+}
+
+.chip.off {
+	background: #EEF1F6;
+	color: #64748B;
+}
+
+.perfil-doc {
+	font-size: 14px;
+	color: var(--text-mid);
+}
+
+.perfil-acc {
+	display: flex;
+	gap: 10px;
+	flex-wrap: wrap;
+	margin-left: auto;
+}
+
+.perfil-form:not(.editando) .acc-edit {
+	display: none;
+}
+
+.perfil-form.editando .acc-ver {
+	display: none;
+}
+
+.btn-peligro {
+	background: #DC2626;
+	color: var(--white);
+}
+
+.btn-peligro:hover {
+	background: #B91C1C;
+}
+
+.msg {
+	margin-top: 20px;
+	padding: 13px 18px;
+	border-radius: 12px;
+	font-size: 14.5px;
+	font-weight: 500;
+	background: var(--blue-pale);
+	color: var(--navy-mid);
+}
+
+.msg.error {
+	background: #FEE2E2;
+	color: #B91C1C;
+}
+
+.perfil-cuerpo {
+	display: grid;
+	grid-template-columns: 1fr 340px;
+	gap: 22px;
+	padding: 24px 0 64px;
+	align-items: start;
+}
+
+/* Campos: de lectura por defecto, editables al pulsar Editar perfil */
+.campos {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 2px 18px;
+	padding: 8px 24px 22px;
+}
+
+.campo {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 14px;
+}
+
+.campo.completo {
+	grid-column: 1 / -1;
+}
+
+.campo label {
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--text-mid);
+}
+
+.campo input {
+	width: 100%;
+	min-height: 46px;
+	padding: 10px 14px;
+	border-radius: 10px;
+	border: 1.5px solid transparent;
+	background: var(--fog);
+	font: 500 15px 'Barlow', sans-serif;
+	color: var(--text);
+	outline: none;
+	transition: border-color .2s, background .2s, box-shadow .2s;
+}
+
+.campo input::placeholder {
+	color: #94A3B8;
+}
+
+.campo input:focus {
+	border-color: var(--blue);
+	background: var(--white);
+	box-shadow: 0 0 0 4px rgba(14, 165, 233, .12);
+}
+
+.perfil-form:not(.editando) .campo input {
+	background: transparent;
+	padding-left: 0;
+	font-weight: 600;
+	font-size: 16px;
+	pointer-events: none;
+	box-shadow: none;
+}
+
+.error {
+	color: #B91C1C;
+	font-size: 12.5px;
+}
+
+.campo.con-error input {
+	border-color: #DC2626;
+	background: var(--white);
+}
+
+.dato {
+	display: flex;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 14px 24px;
+	border-top: 1px solid var(--border);
+}
+
+.dato span {
+	color: var(--text-mid);
+	font-size: 13.5px;
+}
+
+.dato b {
+	font-weight: 600;
+	font-size: 14.5px;
+	text-align: right;
+}
+
+/* Ventana de confirmación */
+.modal {
+	border: 0;
+	border-radius: 18px;
+	padding: 30px;
+	width: min(440px, 92vw);
+	margin: auto;
+	box-shadow: var(--shadow-lg);
+	color: var(--text);
+}
+
+.modal::backdrop {
+	background: rgba(13, 31, 60, .55);
+	backdrop-filter: blur(3px);
+}
+
+.modal h2 {
+	font: 800 29px 'Barlow Condensed', sans-serif;
+	margin-bottom: 8px;
+}
+
+.modal p {
+	color: var(--text-mid);
+	margin-bottom: 24px;
+}
+
+.modal-acc {
+	display: flex;
+	gap: 10px;
+	justify-content: flex-end;
+}
+
+@media (max-width: 960px) {
+	.perfil-cuerpo {
+		grid-template-columns: 1fr;
+	}
+
+	.perfil-acc {
+		margin-left: 0;
+		width: 100%;
+	}
+}
+
+@media (max-width: 560px) {
+	.campos {
+		grid-template-columns: 1fr;
+	}
+
+	.campo.completo {
+		grid-column: auto;
+	}
+
+	.perfil-card {
+		padding: 22px;
+	}
+}

@@ -3,9 +3,342 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>ObrasAIR</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ObrasAIR | Empleo en construcción</title>
+    <link rel="stylesheet" href="{% static 'usuarios/index_style.css' %}">
+    <link rel="stylesheet" href="{% static 'usuarios/index_dinamico.css' %}">
 </head>
 <body>
-    <h1>¡Bienvenido a ObrasAIR!</h1>
+
+<nav>
+    <div class="wrap">
+        <a href="{% url 'inicio' %}" class="logo"><img src="{% static 'usuarios/img/logo.png' %}" alt="" class="logo-img"><span>ObrasAIR</span></a>
+        <div class="nav-links">
+            <a href="#ofertas">Ofertas de empleo</a>
+            {% if not user.is_authenticated %}<a href="#roles">Cómo funciona</a>{% endif %}
+        </div>
+        <div class="nav-actions">
+            {% if user.is_authenticated %}
+                {% if user.rol.tipo_rol == 'Administrador' %}
+                    <a href="{% url 'admin_index' %}" class="btn btn-ghost">Mi panel</a>
+                {% endif %}
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary">Cerrar sesión</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-ghost">Iniciar sesión</a>
+                <a href="{% url 'registro' %}" class="btn btn-primary">Registrarse</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<header class="hero">
+    <div class="wrap">
+        <h1>Tu próximo trabajo en obra empieza aquí</h1>
+        <p class="lead">Maestros de obra, electricistas, plomeros y obreros encuentran vacantes reales en las mejores constructoras de Colombia.</p>
+        <div class="hero-stats">
+            <div><b>{{ total_activas }}</b><span>ofertas activas</span></div>
+            <div><b>{{ total_empresas }}</b><span>empresas</span></div>
+            <div><b>{{ total_aspirantes }}</b><span>aspirantes</span></div>
+        </div>
+    </div>
+</header>
+
+<section class="search">
+    <div class="wrap">
+        <form class="search-card" id="buscar" method="get" action="{% url 'inicio' %}#ofertas">
+            <div class="search-row">
+                <div class="field">
+                    <label for="q">Oficio o cargo</label>
+                    <input id="q" name="q" type="text" placeholder="Ej: Maestro de obra" value="{{ f.q }}">
+                </div>
+                <div class="field">
+                    <label for="ciudad">Ciudad</label>
+                    <input id="ciudad" name="ciudad" type="text" placeholder="Ej: Bogotá D.C." value="{{ f.ciudad }}">
+                </div>
+                <div class="field dd">
+                    <label id="jornada-label">Jornada</label>
+                    <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="jornada-label">
+                        <span class="dd-value">{{ f.jornada_label|default:"Todas" }}</span>
+                        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <ul class="dd-list" role="listbox">
+                        <li role="option" data-valor="" aria-selected="{% if not f.jornada_label %}true{% else %}false{% endif %}">Todas</li>
+                        {% for valor, etiqueta in jornadas %}
+                        <li role="option" data-valor="{{ valor }}" aria-selected="{% if f.jornada == valor %}true{% else %}false{% endif %}">{{ etiqueta }}</li>
+                        {% endfor %}
+                    </ul>
+                    <input type="hidden" name="jornada" value="{{ f.jornada }}">
+                </div>
+                <button class="btn btn-primary" type="submit">Buscar</button>
+            </div>
+            <div class="chips">
+                Búsquedas populares:
+                <a href="{% url 'inicio' %}?q=Maestro+de+obra#ofertas" class="chip">Maestro de obra</a>
+                <a href="{% url 'inicio' %}?q=Electricista#ofertas" class="chip">Electricista</a>
+                <a href="{% url 'inicio' %}?q=Plomero#ofertas" class="chip">Plomero</a>
+                <a href="{% url 'inicio' %}?q=Soldador#ofertas" class="chip">Soldador</a>
+                <a href="{% url 'inicio' %}?q=Ayudante#ofertas" class="chip">Ayudante de obra</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="ofertas" id="ofertas">
+    <div class="wrap">
+        {% for m in messages %}
+            <div class="aviso-msg {{ m.tags }}" role="status">{{ m }}</div>
+        {% endfor %}
+
+        <div class="section-head">
+            <div>
+                <h2>Ofertas de empleo</h2>
+                <p>{{ total }} {% if total == 1 %}vacante disponible{% else %}vacantes disponibles{% endif %}</p>
+            </div>
+            <div class="sort">Ordenar por
+                <select name="orden" form="buscar" onchange="this.form.submit()">
+                    <option value="recientes" {% if f.orden == 'recientes' %}selected{% endif %}>Más recientes</option>
+                    <option value="salario" {% if f.orden == 'salario' %}selected{% endif %}>Mayor salario</option>
+                    <option value="cierre" {% if f.orden == 'cierre' %}selected{% endif %}>Cierran pronto</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="layout">
+            <aside class="filters">
+                <h3>Filtrar</h3>
+                <fieldset>
+                    <legend>Tipo de contrato</legend>
+                    {% for valor, etiqueta in contratos %}
+                    <label class="check"><input type="checkbox" name="contrato" value="{{ valor }}" form="buscar" {% if valor in f.contratos %}checked{% endif %}> {{ etiqueta }}</label>
+                    {% endfor %}
+                </fieldset>
+                <fieldset>
+                    <legend>Salario mensual</legend>
+                    <label class="check"><input type="radio" name="salario" value="" form="buscar" {% if not f.salario %}checked{% endif %}> Cualquiera</label>
+                    <label class="check"><input type="radio" name="salario" value="bajo" form="buscar" {% if f.salario == 'bajo' %}checked{% endif %}> Hasta $1.500.000</label>
+                    <label class="check"><input type="radio" name="salario" value="medio" form="buscar" {% if f.salario == 'medio' %}checked{% endif %}> $1.500.000 a $3.000.000</label>
+                    <label class="check"><input type="radio" name="salario" value="alto" form="buscar" {% if f.salario == 'alto' %}checked{% endif %}> Más de $3.000.000</label>
+                </fieldset>
+                <button class="btn btn-primary" type="submit" form="buscar">Aplicar filtros</button>
+                <a href="{% url 'inicio' %}#ofertas" class="limpiar">Quitar filtros</a>
+            </aside>
+
+            <div class="grid">
+                {% for o in pagina %}
+                <article class="card">
+                    <div class="card-top">
+                        <div class="avatar">{{ o.empresa.nombre_comercial|slice:":2"|upper }}</div>
+                        <div>
+                            <div class="empresa">{{ o.empresa.nombre_comercial }}</div>
+                            <div class="lugar">{{ o.empresa.ciudad }}, {{ o.empresa.departamento }}</div>
+                        </div>
+                        {% if not user.is_authenticated %}
+                        <button type="button" class="save" aria-label="Guardar oferta" data-requiere-login data-oferta="{{ o.nombre }}">♡</button>
+                        {% endif %}
+                    </div>
+                    <h3>{{ o.nombre }}</h3>
+                    <div class="salario">${{ o.salario|floatformat:"0g" }} <small>/ mes</small></div>
+                    <div class="tags">
+                        <span class="tag">{{ o.get_jornada_display }}</span>
+                        <span class="tag">{{ o.get_tipo_contrato_display }}</span>
+                    </div>
+                    <p class="desc">{{ o.descripcion }}</p>
+                    <p class="req"><b>Requisitos:</b> {{ o.requisitos }}</p>
+                    <div class="card-foot">
+                        <div class="fechas">Publicada hace {{ o.fecha_creacion|timesince }}<br>Cierra el {{ o.fecha_cierre|date:"j M Y" }}</div>
+                        {% if not user.is_authenticated %}
+                            <button type="button" class="btn btn-primary" data-requiere-login data-oferta="{{ o.nombre }}">Postularme</button>
+                        {% elif user.rol.tipo_rol == 'Aspirante' %}
+                            {% if o.id in ya_postuladas %}
+                                <span class="ya-postulado">Ya te postulaste</span>
+                            {% else %}
+                                <form method="post" action="{% url 'postular' o.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="btn btn-primary">Postularme</button>
+                                </form>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </article>
+                {% empty %}
+                <div class="vacio-ofertas">
+                    <h3>No encontramos ofertas con esos criterios</h3>
+                    <p>Prueba con otras palabras o quita algunos filtros.</p>
+                    <a href="{% url 'inicio' %}#ofertas" class="btn btn-outline">Ver todas las ofertas</a>
+                </div>
+                {% endfor %}
+
+                {% if pagina.paginator.num_pages > 1 %}
+                <div class="paginacion">
+                    {% if pagina.has_previous %}<a class="btn btn-outline" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.previous_page_number }}#ofertas">Anterior</a>{% endif %}
+                    <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+                    {% if pagina.has_next %}<a class="btn btn-outline" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.next_page_number }}#ofertas">Siguiente</a>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+{% if not user.is_authenticated %}
+<section class="roles" id="roles">
+    <div class="wrap">
+        <h2>ObrasAIR es para todos</h2>
+        <p class="sub">Si buscas trabajo o necesitas contratar mano de obra calificada, empieza aquí.</p>
+        <div class="roles-grid">
+            <div class="rol a">
+                <div class="ico">👷</div>
+                <h3>Soy aspirante</h3>
+                <p>Quiero que las empresas del sector construcción vean mi experiencia.</p>
+                <ul>
+                    <li>Crea tu hoja de vida digital gratis</li>
+                    <li>Postúlate a varias vacantes</li>
+                    <li>Sigue el estado de cada postulación</li>
+                </ul>
+                <a href="{% url 'registro' %}" class="btn btn-primary">Crear mi perfil</a>
+            </div>
+            <div class="rol e">
+                <div class="ico">🏗️</div>
+                <h3>Soy empresa</h3>
+                <p>Necesito personal calificado para mis proyectos, de forma ágil y confiable.</p>
+                <ul>
+                    <li>Publica vacantes en minutos</li>
+                    <li>Revisa las postulaciones recibidas</li>
+                    <li>Gestiona preselección y entrevistas</li>
+                </ul>
+                <a href="{% url 'registro' %}" class="btn btn-light">Registrar empresa</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="cta">
+    <div class="wrap">
+        <h2>¿Listo para dar el siguiente paso?</h2>
+        <p>Regístrate gratis y empieza hoy mismo.</p>
+        <div class="btns">
+            <a href="{% url 'registro' %}" class="btn btn-light">Crear perfil como aspirante</a>
+            <a href="{% url 'login' %}" class="btn btn-ghost">Iniciar sesión</a>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<footer>
+    <div class="wrap footer-grid">
+        <div class="f-brand">
+            <a href="{% url 'inicio' %}" class="logo"><img src="{% static 'usuarios/img/logo.png' %}" alt="" class="logo-img"><span>ObrasAIR</span></a>
+            <p>La bolsa de empleo del sector construcción en Colombia. Conectamos maestros de obra, electricistas, plomeros y obreros con las empresas que los necesitan.</p>
+            <div class="redes">
+                <a href="mailto:obrasair@gmail.com" aria-label="Correo"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a>
+                <a href="https://www.facebook.com/obrasair" target="_blank" aria-label="Facebook"><svg viewBox="0 0 24 24"><path d="M14 8h2V4.5h-2.5C11.2 4.5 10 6 10 8.3V11H7.5v3.5H10V21h3.5v-6.5H16l.5-3.5h-3V8.8c0-.5.2-.8.5-.8z"/></svg></a>
+                <a href="https://www.instagram.com/obrasair" target="_blank" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/></svg></a>
+                <a href="https://x.com/obrasair" target="_blank" aria-label="X"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></a>
+            </div>
+        </div>
+        <div class="f-col">
+            <h4>Para aspirantes</h4>
+            <ul>
+                <li><a href="#ofertas">Buscar ofertas de empleo</a></li>
+                <li><a href="{% url 'registro' %}">Crear mi hoja de vida</a></li>
+                <li><a href="{% url 'login' %}">Iniciar sesión</a></li>
+            </ul>
+        </div>
+        <div class="f-col">
+            <h4>Para empresas</h4>
+            <ul>
+                <li><a href="{% url 'registro' %}">Registrar mi empresa</a></li>
+                <li><a href="{% url 'login' %}">Publicar una oferta</a></li>
+                <li><a href="{% url 'login' %}">Revisar postulaciones</a></li>
+            </ul>
+        </div>
+        <div class="f-col">
+            <h4>Contacto</h4>
+            <ul>
+                <li><a href="mailto:obrasair@gmail.com">obrasair@gmail.com</a></li>
+                <li>Colombia</li>
+                <li><a href="#">Preguntas frecuentes</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="f-bottom">
+        <div class="wrap">
+            <p>&copy; 2026 ObrasAIR. Todos los derechos reservados.</p>
+            <div class="f-legal">
+                <a href="#">Términos y condiciones</a>
+                <a href="#">Política de privacidad</a>
+                <a href="#">Tratamiento de datos</a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+{% if not user.is_authenticated %}
+<dialog id="modal-login" class="modal-login" aria-labelledby="ml-titulo">
+    <div class="ml-top">
+        <button type="button" class="ml-cerrar" id="ml-cerrar" aria-label="Cerrar">&times;</button>
+        <div class="ml-ico"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div>
+        <h2 id="ml-titulo">Inicia sesión para continuar</h2>
+    </div>
+    <div class="ml-cuerpo">
+        <p id="modal-texto"></p>
+        <div class="ml-acc">
+            <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary">Iniciar sesión</a>
+            <a href="{% url 'registro' %}" class="btn btn-outline">Crear una cuenta gratis</a>
+        </div>
+        <p class="ml-pie">Es rápido y no tiene costo.</p>
+    </div>
+</dialog>
+{% endif %}
+
+<script>
+/* Desplegable personalizado de jornada */
+document.querySelectorAll('.dd').forEach(function (dd) {
+    var btn = dd.querySelector('.dd-btn');
+    var valor = dd.querySelector('.dd-value');
+    var input = dd.querySelector('input[type="hidden"]');
+    var items = Array.from(dd.querySelectorAll('[role="option"]'));
+
+    function abrir(si) { dd.classList.toggle('open', si); btn.setAttribute('aria-expanded', si); }
+    function marcar(li) {
+        items.forEach(function (i) { i.setAttribute('aria-selected', i === li); });
+        valor.textContent = li.textContent;
+        input.value = li.dataset.valor || '';
+    }
+    btn.addEventListener('click', function () { abrir(!dd.classList.contains('open')); });
+    items.forEach(function (li) {
+        li.addEventListener('click', function () { marcar(li); abrir(false); btn.focus(); });
+    });
+    document.addEventListener('click', function (e) { if (!dd.contains(e.target)) abrir(false); });
+    dd.addEventListener('keydown', function (e) {
+        var actual = items.findIndex(function (i) { return i.getAttribute('aria-selected') === 'true'; });
+        if (e.key === 'Escape') { abrir(false); btn.focus(); }
+        if (e.key === 'ArrowDown') { e.preventDefault(); marcar(items[Math.min(actual + 1, items.length - 1)]); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); marcar(items[Math.max(actual - 1, 0)]); }
+    });
+});
+
+/* Modal: cualquier elemento con data-requiere-login lo abre */
+var modal = document.getElementById('modal-login');
+if (modal) {
+    var texto = document.getElementById('modal-texto');
+    var base = 'Para postularte a una oferta o guardarla necesitas una cuenta en ObrasAIR.';
+    document.querySelectorAll('[data-requiere-login]').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+            e.preventDefault();
+            texto.textContent = el.dataset.oferta
+                ? 'Para postularte a «' + el.dataset.oferta + '» necesitas iniciar sesión.'
+                : base;
+            modal.showModal();
+        });
+    });
+    document.getElementById('ml-cerrar').addEventListener('click', function () { modal.close(); });
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });
+}
+</script>
 </body>
 </html>

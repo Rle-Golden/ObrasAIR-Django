@@ -1,0 +1,230 @@
+/* Complementa index_style.css. Cárgalo después de ese archivo. */
+
+/* Avisos (por ejemplo, al postularse) */
+.aviso-msg {
+	margin-bottom: 20px;
+	padding: 13px 18px;
+	border-radius: 12px;
+	font-size: 14.5px;
+	font-weight: 500;
+	background: var(--blue-pale);
+	color: var(--navy-mid);
+}
+
+.aviso-msg.error {
+	background: #FEE2E2;
+	color: #B91C1C;
+}
+
+/* Buscador y campos */
+.search-row {
+	display: grid;
+	grid-template-columns: 1.4fr 1fr 1fr auto;
+	gap: 12px;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	background: var(--fog);
+	border-radius: 10px;
+	padding: 9px 16px;
+	border: 1.5px solid transparent;
+}
+
+.field input,
+.field select {
+	border: 0;
+	background: transparent;
+	font: 500 16px 'Barlow', sans-serif;
+	color: var(--text);
+	outline: none;
+	width: 100%;
+	height: auto;
+}
+
+/* Filtros */
+.limpiar {
+	display: block;
+	text-align: center;
+	margin-top: 12px;
+	font-size: 13.5px;
+	font-weight: 600;
+	color: var(--blue-deep);
+}
+
+.limpiar:hover {
+	text-decoration: underline;
+}
+
+.sort select {
+	height: auto;
+	cursor: pointer;
+}
+
+/* Tarjetas */
+.ya-postulado {
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--blue-deep);
+	background: var(--blue-pale);
+	padding: 8px 14px;
+	border-radius: 8px;
+}
+
+.save:hover {
+	color: var(--blue-deep);
+}
+
+.card-foot form {
+	margin: 0;
+}
+
+/* Sin resultados y paginación */
+.vacio-ofertas {
+	grid-column: 1 / -1;
+	text-align: center;
+	background: var(--white);
+	border-radius: 16px;
+	box-shadow: var(--shadow-sm);
+	padding: 48px 24px;
+}
+
+.vacio-ofertas h3 {
+	font-size: 28px;
+	font-weight: 800;
+	margin-bottom: 8px;
+}
+
+.vacio-ofertas p {
+	color: var(--text-mid);
+	margin-bottom: 20px;
+}
+
+.paginacion {
+	grid-column: 1 / -1;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 16px;
+	margin-top: 8px;
+	font-size: 14px;
+	color: var(--text-mid);
+}
+
+.paginacion .btn {
+	padding: 8px 18px;
+	font-size: 14px;
+}
+
+/* Modal de inicio de sesión */
+.modal-login {
+	border: 0;
+	border-radius: 20px;
+	padding: 0;
+	width: min(440px, 92vw);
+	margin: auto;
+	overflow: hidden;
+	box-shadow: var(--shadow-lg);
+	color: var(--text);
+}
+
+.modal-login::backdrop {
+	background: rgba(13, 31, 60, .6);
+	backdrop-filter: blur(3px);
+}
+
+.modal-login[open] {
+	animation: ml-entrada .22s ease;
+}
+
+@keyframes ml-entrada {
+	from {
+		opacity: 0;
+		transform: translateY(14px) scale(.98);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.ml-top {
+	position: relative;
+	padding: 30px 30px 24px;
+	color: var(--white);
+	background: linear-gradient(135deg, var(--navy), var(--navy-light));
+}
+
+.ml-ico {
+	width: 54px;
+	height: 54px;
+	border-radius: 14px;
+	display: grid;
+	place-items: center;
+	background: rgba(255, 255, 255, .14);
+	margin-bottom: 16px;
+}
+
+.ml-ico svg {
+	width: 26px;
+	height: 26px;
+	fill: none;
+	stroke: var(--white);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.ml-top h2 {
+	font: 800 32px/1.05 'Barlow Condensed', sans-serif;
+}
+
+.ml-cerrar {
+	position: absolute;
+	top: 14px;
+	right: 14px;
+	width: 34px;
+	height: 34px;
+	border: 0;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, .14);
+	color: var(--white);
+	font-size: 22px;
+	line-height: 1;
+	cursor: pointer;
+	transition: background .2s;
+}
+
+.ml-cerrar:hover {
+	background: rgba(255, 255, 255, .28);
+}
+
+.ml-cuerpo {
+	padding: 24px 30px 28px;
+}
+
+.ml-cuerpo p {
+	color: var(--text-mid);
+	font-size: 15px;
+	margin-bottom: 22px;
+}
+
+.ml-acc {
+	display: grid;
+	gap: 10px;
+}
+
+.ml-acc .btn {
+	text-align: center;
+	padding: 13px;
+	font-size: 16px;
+}
+
+.ml-cuerpo .ml-pie {
+	text-align: center;
+	font-size: 13px;
+	margin: 16px 0 0;
+}

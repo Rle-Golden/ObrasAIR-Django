@@ -1,0 +1,100 @@
+{% extends 'usuarios/admin/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Mi perfil{% endblock %}
+{% block banda_titulo %}Mi perfil{% endblock %}
+{% block banda_texto %}Consulta y actualiza los datos de tu cuenta.{% endblock %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'usuarios/perfil.css' %}">{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+    <form method="post" id="form-perfil" class="perfil-form{% if form.errors %} editando{% endif %}">
+        {% csrf_token %}
+
+        <section class="perfil-card">
+            <div class="perfil-avatar">{{ user.primer_nombre|slice:":1" }}{{ user.primer_apellido|slice:":1" }}</div>
+            <div class="perfil-id">
+                <h2>{{ user.get_full_name }}</h2>
+                <div class="chips-perfil">
+                    <span class="chip rol">{{ user.rol.tipo_rol }}</span>
+                    {% if user.is_active %}<span class="chip on">Activo</span>{% else %}<span class="chip off">Inactivo</span>{% endif %}
+                </div>
+                <p class="perfil-doc">{{ user.get_tipo_documento_display }} {{ user.numero_documento }}</p>
+            </div>
+
+            <div class="perfil-acc acc-ver">
+                <button type="button" class="btn btn-primary" id="btn-editar">Editar perfil</button>
+                <button type="button" class="btn btn-outline" id="btn-eliminar">Eliminar cuenta</button>
+            </div>
+            <div class="perfil-acc acc-edit">
+                <button type="button" class="btn btn-outline" id="btn-cancelar">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            </div>
+        </section>
+
+        {% for m in messages %}
+            <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+        {% endfor %}
+
+        <div class="perfil-cuerpo">
+            <section class="panel">
+                <div class="panel-cab">
+                    <div><h2>Datos personales</h2><p>Puedes editarlos con el botón Editar perfil</p></div>
+                </div>
+                <div class="campos">
+                    {% for campo in form %}
+                    <div class="campo{% if campo.name == 'email' or campo.name == 'direccion' %} completo{% endif %}{% if campo.errors %} con-error{% endif %}">
+                        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                        {{ campo }}
+                        {% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-cab">
+                    <div><h2>Datos de la cuenta</h2><p>No se pueden modificar</p></div>
+                </div>
+                <div class="dato"><span>Rol</span><b>{{ user.rol.tipo_rol }}</b></div>
+                <div class="dato"><span>Tipo de documento</span><b>{{ user.get_tipo_documento_display }}</b></div>
+                <div class="dato"><span>Número de documento</span><b>{{ user.numero_documento }}</b></div>
+                <div class="dato"><span>Estado</span><b>{% if user.is_active %}Activo{% else %}Inactivo{% endif %}</b></div>
+            </section>
+        </div>
+    </form>
+</div>
+
+<dialog id="modal-eliminar" class="modal">
+    <form method="post" action="{% url 'admin_eliminar_cuenta' %}">
+        {% csrf_token %}
+        <h2>¿Eliminar tu cuenta?</h2>
+        <p>Se eliminará tu cuenta de forma permanente. No podrás recuperarla.</p>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" id="btn-cerrar-modal">Cancelar</button>
+            <button type="submit" class="btn btn-peligro">Sí, eliminar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block js %}
+<script>
+    var form = document.getElementById('form-perfil');
+    var modal = document.getElementById('modal-eliminar');
+
+    function modoEdicion(activo) {
+        form.classList.toggle('editando', activo);
+        form.querySelectorAll('.campo input').forEach(function (i) { i.readOnly = !activo; });
+        if (activo) form.querySelector('.campo input').focus();
+    }
+
+    document.getElementById('btn-editar').addEventListener('click', function () { modoEdicion(true); });
+    document.getElementById('btn-cancelar').addEventListener('click', function () { window.location.assign(window.location.pathname); });
+    document.getElementById('btn-eliminar').addEventListener('click', function () { modal.showModal(); });
+    document.getElementById('btn-cerrar-modal').addEventListener('click', function () { modal.close(); });
+
+    modoEdicion({{ form.errors|yesno:"true,false" }});
+</script>
+{% endblock %}

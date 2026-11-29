@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ObrasAIR | Iniciar sesión</title>
+    <link rel="stylesheet" href="{% static 'usuarios/index_style.css' %}">
+    <link rel="stylesheet" href="{% static 'usuarios/inicio_sesion.css' %}">
+</head>
+<body>
+
+<nav>
+    <div class="wrap">
+        <a href="{% url 'inicio' %}" class="logo"><img src="{% static 'usuarios/img/logo.png' %}" alt="" class="logo-img"><span>ObrasAIR</span></a>
+        <div class="nav-actions" style="margin-left:auto">
+            <a href="{% url 'inicio' %}" class="btn btn-ghost">Inicio</a>
+            <a href="{% url 'registro' %}" class="btn btn-primary">Registrarse</a>
+        </div>
+    </div>
+</nav>
+
+<main class="pagina-auth">
+    <div class="auth-card">
+
+        <aside class="auth-lado">
+            <h2>Todos los oficios<br>en un solo lugar</h2>
+            <p>Vuelve a entrar a tu cuenta para seguir gestionando tus ofertas, postulaciones o tu perfil, justo donde lo dejaste.</p>
+            <ul>
+                <li>Consulta el estado de tus postulaciones</li>
+                <li>Publica o revisa tus ofertas de empleo</li>
+                <li>Gestiona los datos de tu perfil</li>
+                <li>Todo en un solo lugar, siempre disponible</li>
+            </ul>
+        </aside>
+
+        <section class="auth-form">
+            <div class="auth-form-in">
+                <h1>Inicia sesión</h1>
+                <p class="sub">Ingresa con tu correo y contraseña para continuar.</p>
+
+                {% if form.errors %}
+                    <div class="aviso" role="alert">Correo o contraseña incorrectos.</div>
+                {% endif %}
+
+                <form method="post" action="{% url 'login' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+
+                    <div class="campo">
+                        <label for="correo">Correo electrónico</label>
+                        <input type="email" id="correo" name="username" required autofocus
+                               placeholder="nombre@gmail.com" value="{{ form.username.value|default:'' }}">
+                    </div>
+
+                    <div class="campo">
+                        <label for="clave">Contraseña</label>
+                        <div class="pass">
+                            <input type="password" id="clave" name="password" required placeholder="••••••••">
+                            <button type="button" class="ver" aria-label="Mostrar contraseña">
+                                <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <a href="#" class="olvido">¿Olvidaste tu contraseña?</a>
+                    <button type="submit" class="btn btn-primary enviar">Iniciar sesión</button>
+                </form>
+
+                <p class="pie">¿No tienes cuenta? <a href="{% url 'registro' %}">Regístrate</a></p>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<footer class="footer-auth">
+    <div class="wrap">
+        <p>&copy; 2026 ObrasAIR. Todos los derechos reservados.</p>
+        <div class="f-legal">
+            <a href="#">Términos y condiciones</a>
+            <a href="#">Política de privacidad</a>
+        </div>
+    </div>
+</footer>
+
+<script>
+    var ver = document.querySelector('.ver');
+    var clave = document.getElementById('clave');
+    ver.addEventListener('click', function () {
+        var oculto = clave.type === 'password';
+        clave.type = oculto ? 'text' : 'password';
+        ver.setAttribute('aria-label', oculto ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    });
+</script>
+</body>
+</html>

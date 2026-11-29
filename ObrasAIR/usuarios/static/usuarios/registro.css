@@ -1,0 +1,143 @@
+/* Se apoya en index_style.css e inicio_sesion.css. Aquí solo lo propio del registro. */
+
+.registro .auth-card {
+	max-width: 1120px;
+}
+
+.registro .auth-form {
+	flex: 1 1 64%;
+	align-items: flex-start;
+	padding: 44px;
+}
+
+.registro .auth-form-in {
+	max-width: none;
+}
+
+.registro .auth-lado {
+	flex: 1 1 36%;
+	border-radius: 56px 0 0 56px;
+	padding: 48px 36px;
+}
+
+.registro .auth-lado h2 {
+	font-size: 34px;
+}
+
+/* Selector de tipo de cuenta */
+.selector-rol {
+	display: flex;
+	gap: 8px;
+	background: var(--fog);
+	padding: 6px;
+	border-radius: 12px;
+	margin-bottom: 24px;
+}
+
+.selector-rol button {
+	flex: 1;
+	border: 0;
+	background: transparent;
+	border-radius: 8px;
+	padding: 12px;
+	font: 600 14.5px 'Barlow', sans-serif;
+	color: var(--text-mid);
+	cursor: pointer;
+	transition: background .2s, color .2s;
+}
+
+.selector-rol button.activo {
+	background: var(--white);
+	color: var(--blue-deep);
+	box-shadow: var(--shadow-sm);
+}
+
+/* Secciones y campos */
+.seccion {
+	margin-bottom: 22px;
+}
+
+.seccion h2 {
+	font: 700 15px 'Barlow Condensed', sans-serif;
+	letter-spacing: .6px;
+	text-transform: uppercase;
+	color: var(--blue-deep);
+	margin-bottom: 14px;
+}
+
+.grid-form {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 16px;
+}
+
+.campo.completo {
+	grid-column: 1 / -1;
+}
+
+.campo label:has(+ input:required)::after,
+.campo label:has(+ select:required)::after {
+	content: ' *';
+	color: #DC2626;
+	font-weight: 800;
+}
+
+.opcional {
+	font-weight: 400;
+	color: var(--text-mid);
+}
+
+.campo select {
+	width: 100%;
+	min-height: 48px;
+	padding: 11px 40px 11px 14px;
+	border-radius: 10px;
+	border: 1.5px solid transparent;
+	font: 500 15px 'Barlow', sans-serif;
+	color: var(--text);
+	outline: none;
+	cursor: pointer;
+	appearance: none;
+	background: var(--fog) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23455A7A' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 16px;
+	transition: border-color .2s, box-shadow .2s;
+}
+
+.campo select:focus {
+	border-color: var(--blue);
+	box-shadow: 0 0 0 4px rgba(14, 165, 233, .12);
+}
+
+/* Errores del servidor */
+.error {
+	color: #B91C1C;
+	font-size: 12.5px;
+}
+
+.campo.con-error input, .campo.con-error select {
+	border-color: #DC2626;
+	background: var(--white);
+	box-shadow: 0 0 0 3px rgba(220, 38, 38, .1);
+}
+
+@media (max-width: 820px) {
+	.registro .auth-form {
+		order: 1;
+		padding: 36px 22px;
+	}
+
+	.registro .auth-lado {
+		order: 2;
+		border-radius: 40px 40px 0 0;
+		padding: 40px 28px;
+	}
+}
+
+@media (max-width: 560px) {
+	.grid-form {
+		grid-template-columns: 1fr;
+	}
+
+	.campo.completo {
+		grid-column: auto;
+	}
+}

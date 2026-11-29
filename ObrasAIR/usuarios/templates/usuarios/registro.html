@@ -1,0 +1,126 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ObrasAIR | Registro</title>
+    <link rel="stylesheet" href="{% static 'usuarios/index_style.css' %}">
+    <link rel="stylesheet" href="{% static 'usuarios/inicio_sesion.css' %}">
+    <link rel="stylesheet" href="{% static 'usuarios/registro.css' %}">
+</head>
+<body>
+
+<nav>
+    <div class="wrap">
+        <a href="{% url 'inicio' %}" class="logo"><img src="{% static 'usuarios/img/logo.png' %}" alt="" class="logo-img"><span>ObrasAIR</span></a>
+        <div class="nav-actions" style="margin-left:auto">
+            <a href="{% url 'inicio' %}" class="btn btn-ghost">Inicio</a>
+            <a href="{% url 'login' %}" class="btn btn-primary">Iniciar sesión</a>
+        </div>
+    </div>
+</nav>
+
+<main class="pagina-auth registro">
+    <div class="auth-card">
+
+        <section class="auth-form">
+            <div class="auth-form-in">
+                <h1>Crea tu cuenta</h1>
+                <p class="sub">Regístrate gratis y empieza a usar ObrasAIR hoy mismo.</p>
+
+                <div class="selector-rol">
+                    <button type="button" data-rol="Aspirante" class="activo">Soy aspirante</button>
+                    <button type="button" data-rol="Representante de empresa">Soy empresa</button>
+                </div>
+
+                {% if form.errors %}
+                    <div class="aviso" role="alert">Revisa los campos marcados e inténtalo de nuevo.</div>
+                {% endif %}
+
+                <form method="post" action="{% url 'registro' %}">
+                    {% csrf_token %}
+                    {{ form.rol }}
+
+                    <div class="seccion">
+                        <h2>Datos personales</h2>
+                        <div class="grid-form">
+                            {% for campo in form.campos_personales %}
+                            <div class="campo{% if campo.name in form.completos %} completo{% endif %}{% if campo.errors %} con-error{% endif %}">
+                                <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required %} <span class="opcional">(opcional)</span>{% endif %}</label>
+                                {{ campo }}
+                                {% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="seccion" id="seccion-empresa" hidden>
+                        <h2>Datos de la empresa</h2>
+                        <div class="grid-form">
+                            {% for campo in form.campos_empresa %}
+                            <div class="campo{% if campo.name in form.completos %} completo{% endif %}{% if campo.errors %} con-error{% endif %}">
+                                <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                                {{ campo }}
+                                {% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary enviar" id="btn-registro">Crear mi perfil</button>
+                </form>
+
+                <p class="pie">¿Ya tienes cuenta? <a href="{% url 'login' %}">Inicia sesión</a></p>
+            </div>
+        </section>
+
+        <aside class="auth-lado">
+            <h2>Todos los oficios<br>en un solo lugar</h2>
+            <p id="lateral-texto"></p>
+            <ul id="lateral-lista"></ul>
+        </aside>
+
+    </div>
+</main>
+
+<footer class="footer-auth">
+    <div class="wrap">
+        <p>&copy; 2026 ObrasAIR. Todos los derechos reservados.</p>
+        <div class="f-legal">
+            <a href="#">Términos y condiciones</a>
+            <a href="#">Política de privacidad</a>
+        </div>
+    </div>
+</footer>
+
+<script>
+    var TEXTOS = {
+        'Aspirante': {
+            texto: 'Crea tu hoja de vida digital y deja que las mejores empresas del sector construcción te encuentren.',
+            lista: ['Crea tu hoja de vida digital gratis', 'Postúlate a múltiples vacantes', 'Sé visible para cientos de empresas', 'Recibe notificaciones de nuevas ofertas'],
+            boton: 'Crear mi perfil'
+        },
+        'Representante de empresa': {
+            texto: 'Publica tus vacantes y accede a cientos de perfiles de maestros de obra, electricistas y más.',
+            lista: ['Publica vacantes fácilmente', 'Accede a perfiles verificados', 'Filtra por oficio, experiencia y zona', 'Gestiona todas tus postulaciones'],
+            boton: 'Registrar mi empresa'
+        }
+    };
+    var rol = document.getElementById('id_rol');
+    var botones = document.querySelectorAll('.selector-rol button');
+
+    function aplicar(valor) {
+        var t = TEXTOS[valor] || TEXTOS['Aspirante'];
+        rol.value = valor in TEXTOS ? valor : 'Aspirante';
+        botones.forEach(function (b) { b.classList.toggle('activo', b.dataset.rol === rol.value); });
+        document.getElementById('seccion-empresa').hidden = rol.value !== 'Representante de empresa';
+        document.getElementById('lateral-texto').textContent = t.texto;
+        document.getElementById('lateral-lista').innerHTML = t.lista.map(function (i) { return '<li>' + i + '</li>'; }).join('');
+        document.getElementById('btn-registro').textContent = t.boton;
+    }
+    botones.forEach(function (b) { b.addEventListener('click', function () { aplicar(b.dataset.rol); }); });
+    aplicar(rol.value);
+</script>
+</body>
+</html>
