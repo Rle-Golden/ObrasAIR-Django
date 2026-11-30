@@ -82,7 +82,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
 
     def get_full_name(self):
         partes = [self.primer_nombre, self.segundo_nombre,
-                  self.primer_apellido, self.segundo_apellido]
+                    self.primer_apellido, self.segundo_apellido]
         return ' '.join(p for p in partes if p)
 
     def get_short_name(self):
@@ -94,7 +94,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
 
 class HojaVida(models.Model):
     usuario = models.OneToOneField(Usuario, on_delete=models.CASCADE,
-                                   related_name='hoja_vida', db_column='id_usuario')
+                                    related_name='hoja_vida', db_column='id_usuario')
     archivo = models.FileField(upload_to='hojas_vida/', db_column='ruta_archivo')
     nombre_archivo = models.CharField(max_length=150)
     fecha_subida = models.DateTimeField(auto_now_add=True)

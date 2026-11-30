@@ -3,6 +3,12 @@
 > Documento de traspaso. Describe qué es el proyecto, cómo se ejecuta, cómo está
 > organizado y qué trampas tiene. **No es código**: si algo aquí contradice al
 > código, manda el código (y conviene actualizar este archivo).
+>
+> 📦 **Documento completo y autocontenido:** [`TRASPASO_COMPLETO.md`](TRASPASO_COMPLETO.md).
+> Incluye todo el detalle (modelo de datos, rutas, formularios, plantillas,
+> backlog y **el código fuente íntegro de los 50 archivos de texto**), pensado
+> para que un agente trabaje sin acceso al repositorio. Este `AGENTS.md` es solo
+> el resumen que se carga automáticamente en cada sesión.
 
 ---
 
