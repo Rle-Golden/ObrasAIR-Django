@@ -223,7 +223,7 @@ nav .wrap {
 .search-row {
 	display: grid;
 	grid-template-columns: 1.4fr 1fr 1fr auto;
-	align-items: stretch;
+	align-items: center;
 	gap: 12px;
 }
 
@@ -267,6 +267,7 @@ nav .wrap {
 }
 
 .search-row .btn {
+    min-height: 64px;
     padding: 0 38px;
     font-size: 17px;
 }

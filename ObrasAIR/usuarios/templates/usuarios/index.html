@@ -59,18 +59,13 @@
                     <input id="ciudad" name="ciudad" type="text" placeholder="Ej: Bogotá D.C." value="{{ f.ciudad }}">
                 </div>
                 <div class="field dd">
-                    <label id="jornada-label">Jornada</label>
-                    <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="jornada-label">
-                        <span class="dd-value">{{ f.jornada_label|default:"Todas" }}</span>
-                        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-                    </button>
-                    <ul class="dd-list" role="listbox">
-                        <li role="option" data-valor="" aria-selected="{% if not f.jornada_label %}true{% else %}false{% endif %}">Todas</li>
+                    <label for="jornada">Jornada</label>
+                    <select id="jornada" name="jornada">
+                        <option value="" {% if not f.jornada %}selected{% endif %}>Todas</option>
                         {% for valor, etiqueta in jornadas %}
-                        <li role="option" data-valor="{{ valor }}" aria-selected="{% if f.jornada == valor %}true{% else %}false{% endif %}">{{ etiqueta }}</li>
+                        <option value="{{ valor }}" {% if f.jornada == valor %}selected{% endif %}>{{ etiqueta }}</option>
                         {% endfor %}
-                    </ul>
-                    <input type="hidden" name="jornada" value="{{ f.jornada }}">
+                    </select>
                 </div>
                 <button class="btn btn-primary" type="submit">Buscar</button>
             </div>
@@ -296,32 +291,6 @@
 {% endif %}
 
 <script>
-/* Desplegable personalizado de jornada */
-document.querySelectorAll('.dd').forEach(function (dd) {
-    var btn = dd.querySelector('.dd-btn');
-    var valor = dd.querySelector('.dd-value');
-    var input = dd.querySelector('input[type="hidden"]');
-    var items = Array.from(dd.querySelectorAll('[role="option"]'));
-
-    function abrir(si) { dd.classList.toggle('open', si); btn.setAttribute('aria-expanded', si); }
-    function marcar(li) {
-        items.forEach(function (i) { i.setAttribute('aria-selected', i === li); });
-        valor.textContent = li.textContent;
-        input.value = li.dataset.valor || '';
-    }
-    btn.addEventListener('click', function () { abrir(!dd.classList.contains('open')); });
-    items.forEach(function (li) {
-        li.addEventListener('click', function () { marcar(li); abrir(false); btn.focus(); });
-    });
-    document.addEventListener('click', function (e) { if (!dd.contains(e.target)) abrir(false); });
-    dd.addEventListener('keydown', function (e) {
-        var actual = items.findIndex(function (i) { return i.getAttribute('aria-selected') === 'true'; });
-        if (e.key === 'Escape') { abrir(false); btn.focus(); }
-        if (e.key === 'ArrowDown') { e.preventDefault(); marcar(items[Math.min(actual + 1, items.length - 1)]); }
-        if (e.key === 'ArrowUp') { e.preventDefault(); marcar(items[Math.max(actual - 1, 0)]); }
-    });
-});
-
 /* Modal: cualquier elemento con data-requiere-login lo abre */
 var modal = document.getElementById('modal-login');
 if (modal) {
