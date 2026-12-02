@@ -1,0 +1,96 @@
+.oe-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	width: fit-content;
+	max-width: 100%;
+	margin-bottom: 16px;
+	padding: 6px;
+	border-radius: 12px;
+	background: var(--fog);
+}
+
+.oe-tabs a {
+	display: inline-flex;
+	align-items: center;
+	padding: 10px 18px;
+	border-radius: 8px;
+	font: 600 14.5px 'Barlow', sans-serif;
+	color: var(--text-mid);
+	transition: background .2s, color .2s;
+}
+
+.oe-tabs a:hover {
+	color: var(--navy);
+}
+
+.oe-tabs a.activo {
+	background: var(--white);
+	color: var(--blue-deep);
+	box-shadow: var(--shadow-sm);
+}
+
+.modal-oferta {
+	width: min(720px, 92vw);
+	max-height: 92vh;
+	overflow-y: auto;
+}
+
+.modal-oferta .grid-form {
+	margin: 4px 0 8px;
+}
+
+.modal-oferta .modal-acc {
+	margin-top: 10px;
+}
+
+.campo[hidden] {
+	display: none;
+}
+
+.campo textarea {
+	width: 100%;
+	min-height: 96px;
+	padding: 10px 14px;
+	border-radius: 10px;
+	border: 1.5px solid transparent;
+	background: var(--fog);
+	font: 500 15px 'Barlow', sans-serif;
+	color: var(--text);
+	outline: none;
+	resize: vertical;
+	transition: border-color .2s, background .2s, box-shadow .2s;
+}
+
+.campo textarea:focus {
+	border-color: var(--blue);
+	background: var(--white);
+	box-shadow: 0 0 0 4px rgba(14, 165, 233, .12);
+}
+
+.campo.con-error textarea {
+	border-color: #DC2626;
+	background: var(--white);
+	box-shadow: 0 0 0 3px rgba(220, 38, 38, .1);
+}
+
+.campo label:has(+ textarea:required)::after {
+	content: ' *';
+	color: #DC2626;
+	font-weight: 800;
+}
+
+.od-acc .btn {
+	font-size: 14.5px;
+}
+
+@media (max-width: 560px) {
+	.oe-tabs {
+		width: 100%;
+	}
+
+	.oe-tabs a {
+		flex: 1;
+		justify-content: center;
+	}
+}

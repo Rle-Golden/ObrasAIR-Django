@@ -143,6 +143,14 @@
 	grid-column: 1 / -1;
 }
 
+.ge-form .campo input:disabled,
+.ge-form .campo select:disabled {
+	background: #F7F9FC;
+	color: var(--text-mid);
+	cursor: not-allowed;
+	opacity: 1;
+}
+
 .ge-nit {
 	padding: 16px 24px 10px;
 }

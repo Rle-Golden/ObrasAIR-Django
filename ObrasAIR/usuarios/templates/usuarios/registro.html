@@ -56,7 +56,7 @@
                     </div>
 
                     <div class="seccion" id="seccion-empresa" hidden
-                         data-mostrar-nueva="{% if form.mostrar_empresa_nueva %}1{% else %}0{% endif %}">
+                        data-mostrar-nueva="{% if form.mostrar_empresa_nueva %}1{% else %}0{% endif %}">
                         <h2>Datos de la empresa</h2>
 
                         <div class="grid-form">
@@ -213,6 +213,29 @@
         }
         actualizarBoton();
     }
+
+    function filtrarEntrada(selector, caracteresNoPermitidos) {
+        document.querySelectorAll(selector).forEach(function (campo) {
+            campo.addEventListener('input', function () {
+                var valor = campo.value;
+                var cursor = campo.selectionStart;
+                var limpio = valor.replace(caracteresNoPermitidos, '');
+                if (campo.maxLength > 0) { limpio = limpio.slice(0, campo.maxLength); }
+                if (valor !== limpio) {
+                    campo.value = limpio;
+                    if (cursor !== null) {
+                        var cursorLimpio = valor.slice(0, cursor).replace(caracteresNoPermitidos, '');
+                        campo.setSelectionRange(cursorLimpio.length, cursorLimpio.length);
+                    }
+                }
+            });
+        });
+    }
+
+    filtrarEntrada('[data-solo-digitos]', /[^0-9]/g);
+    filtrarEntrada('[data-solo-letras]', /[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g);
+    filtrarEntrada('[data-nombre-empresa]', /[^A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ &.,'()\/-]/g);
+    filtrarEntrada('[data-direccion]', /[^A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ #.,\/-]/g);
 
     botones.forEach(function (b) { b.addEventListener('click', function () { aplicar(b.dataset.rol); }); });
     nitInput.addEventListener('input', function () {

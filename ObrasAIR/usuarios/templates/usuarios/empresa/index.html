@@ -44,7 +44,7 @@
             <section class="panel">
                 <div class="panel-cab">
                     <div><h2>Postulaciones recientes</h2><p>Aspirantes que se postularon a tus ofertas</p></div>
-                    <a href="#" class="ver">Ver todas</a>
+                    <a href="{% url 'empresa_postulaciones' %}" class="ver">Ver todas</a>
                 </div>
                 {% for p in postulaciones_recientes %}
                 <div class="fila">
@@ -66,7 +66,7 @@
             <section class="panel">
                 <div class="panel-cab">
                     <div><h2>Mis ofertas</h2><p>Las más recientes de tu empresa</p></div>
-                    <a href="#" class="ver">Ver todas</a>
+                    <a href="{% url 'empresa_ofertas' %}?vista=mias" class="ver">Ver todas</a>
                 </div>
                 {% for o in mis_ofertas %}
                 <div class="fila">

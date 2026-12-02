@@ -14,6 +14,8 @@ from .views import (
     EmpresaEliminarView,
     EmpresaGestionView,
     EmpresaIndexView,
+    EmpresaPerfilView,
+    EmpresaEliminarCuentaView,
     EmpresasAdminView,
     HojaVidaEliminarView,
     HojaVidaSubirView,
@@ -62,6 +64,8 @@ urlpatterns = [
 
     path('empresa/', EmpresaIndexView.as_view(), name='empresa_index'),
     path('empresa/gestion/', EmpresaGestionView.as_view(), name='empresa_gestion'),
+    path('empresa/perfil/', EmpresaPerfilView.as_view(), name='empresa_perfil'),
+    path('empresa/perfil/eliminar/', EmpresaEliminarCuentaView.as_view(), name='empresa_eliminar_cuenta'),
     path('empresa/solicitudes/<int:pk>/responder/', SolicitudResponderView.as_view(),
          name='empresa_solicitud_responder'),
 ]

@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 from django.core.validators import RegexValidator
@@ -6,17 +8,29 @@ from django.db import transaction
 from oferta_empleo.models import Empresa, RepresentanteEmpresa, SolicitudVinculo
 from .models import Rol, Usuario
 
-import re
+LETRAS = RegexValidator(
+    r'^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?: +[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*$',
+    'Usa solo letras y espacios, sin números ni símbolos.',
+)
+NUMEROS = RegexValidator(r'^[0-9]{5,12}$', 'Ingresa entre 5 y 12 dígitos, sin letras ni símbolos.')
+CELULAR = RegexValidator(r'^3[0-9]{9}$', 'Ingresa 10 dígitos y comienza por 3.')
+TELEFONO_EMPRESA = RegexValidator(
+    r'^[0-9]{7,10}$',
+    'Ingresa entre 7 y 10 dígitos, sin letras ni símbolos.',
+)
+NOMBRE_EMPRESA = RegexValidator(
+    r"^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ][A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ &.,'()/-]*$",
+    'Usa letras, números y puntuación común de nombres empresariales.',
+)
+DIRECCION = RegexValidator(
+    r'^(?=.*[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ])[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ #.,/-]+$',
+    'Usa letras, números y caracteres comunes de una dirección (#, punto, coma, / o -).',
+)
 
-from django import forms
-from django.contrib.auth.password_validation import validate_password
-from django.core.validators import RegexValidator
-from django.db import transaction
-
-LETRAS = RegexValidator(r'^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]+$', 'Solo se permiten letras y espacios.')
-NUMEROS = RegexValidator(r'^\d{5,12}$', 'Solo números, entre 5 y 12 dígitos')
-CELULAR = RegexValidator(r'^3\d{9}$', 'Debe tener 10 dígitos y comenzar por 3')
-NUM = {'inputmode': 'numeric'}
+PATRON_LETRAS = '[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+'
+PATRON_NOMBRE_EMPRESA = "[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ &.,'()/-]+"
+PATRON_DIRECCION = '[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ #.,/-]+'
+NUM = {'inputmode': 'numeric', 'data-solo-digitos': 'true'}
 
 DEPARTAMENTOS = [
     'Amazonas', 'Antioquia', 'Arauca', 'Atlántico', 'Bogotá D.C.', 'Bolívar', 'Boyacá', 'Caldas',
@@ -35,34 +49,103 @@ class RegistroForm(forms.Form):
 
     # Datos personales
     tipo_documento = forms.ChoiceField(label='Tipo de documento', choices=Usuario.TipoDocumento.choices)
-    numero_documento = forms.CharField(label='Número de documento', validators=[NUMEROS],
-                                       widget=forms.TextInput(attrs=NUM))
-    primer_nombre = forms.CharField(label='Primer nombre', max_length=20, validators=[LETRAS])
-    segundo_nombre = forms.CharField(label='Segundo nombre', max_length=20, required=False, validators=[LETRAS])
-    primer_apellido = forms.CharField(label='Primer apellido', max_length=20, validators=[LETRAS])
-    segundo_apellido = forms.CharField(label='Segundo apellido', max_length=20, required=False, validators=[LETRAS])
+    numero_documento = forms.CharField(
+        label='Número de documento', min_length=5, max_length=12, validators=[NUMEROS],
+        widget=forms.TextInput(attrs={**NUM, 'pattern': '[0-9]{5,12}'}),
+    )
+    primer_nombre = forms.CharField(
+        label='Primer nombre', max_length=20, validators=[LETRAS],
+        widget=forms.TextInput(attrs={'pattern': PATRON_LETRAS, 'data-solo-letras': 'true'}),
+    )
+    segundo_nombre = forms.CharField(
+        label='Segundo nombre', max_length=20, required=False, validators=[LETRAS],
+        widget=forms.TextInput(attrs={'pattern': PATRON_LETRAS, 'data-solo-letras': 'true'}),
+    )
+    primer_apellido = forms.CharField(
+        label='Primer apellido', max_length=20, validators=[LETRAS],
+        widget=forms.TextInput(attrs={'pattern': PATRON_LETRAS, 'data-solo-letras': 'true'}),
+    )
+    segundo_apellido = forms.CharField(
+        label='Segundo apellido', max_length=20, required=False, validators=[LETRAS],
+        widget=forms.TextInput(attrs={'pattern': PATRON_LETRAS, 'data-solo-letras': 'true'}),
+    )
     email = forms.EmailField(label='Correo electrónico', max_length=120,
-                             widget=forms.EmailInput(attrs={'placeholder': 'nombre@gmail.com'}))
-    telefono = forms.CharField(label='Teléfono', validators=[CELULAR],
-                               widget=forms.TextInput(attrs={**NUM, 'maxlength': 10}))
-    direccion = forms.CharField(label='Dirección', min_length=5, max_length=120)
-    password = forms.CharField(label='Contraseña', widget=forms.PasswordInput)
-    confirmar_password = forms.CharField(label='Confirmar contraseña', widget=forms.PasswordInput)
+                             widget=forms.EmailInput(attrs={
+                                 'placeholder': 'nombre@gmail.com',
+                                 'autocomplete': 'email',
+                             }))
+    telefono = forms.CharField(
+        label='Teléfono', min_length=10, max_length=10, validators=[CELULAR],
+        widget=forms.TextInput(attrs={**NUM, 'pattern': '3[0-9]{9}'}),
+    )
+    direccion = forms.CharField(
+        label='Dirección', min_length=5, max_length=120, validators=[DIRECCION],
+        widget=forms.TextInput(attrs={
+            'pattern': PATRON_DIRECCION,
+            'data-direccion': 'true',
+        }),
+    )
+    password = forms.CharField(
+        label='Contraseña', widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+    )
+    confirmar_password = forms.CharField(
+        label='Confirmar contraseña', widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+    )
 
     # Datos de la empresa (obligatorios solo si el rol es empresa)
-    nombre_comercial = forms.CharField(label='Nombre comercial', max_length=50, required=False)
-    nit = forms.CharField(label='NIT de la empresa', required=False, validators=[NUMEROS],
-                          widget=forms.TextInput(attrs={**NUM, 'maxlength': 12}))
-    razon_social = forms.CharField(label='Razón social', max_length=150, required=False)
+    nombre_comercial = forms.CharField(
+        label='Nombre comercial', min_length=2, max_length=50, required=False,
+        validators=[NOMBRE_EMPRESA],
+        widget=forms.TextInput(attrs={
+            'pattern': PATRON_NOMBRE_EMPRESA,
+            'data-nombre-empresa': 'true',
+        }),
+    )
+    nit = forms.CharField(
+        label='NIT de la empresa', min_length=5, max_length=12, required=False,
+        validators=[NUMEROS],
+        widget=forms.TextInput(attrs={**NUM, 'pattern': '[0-9]{5,12}'}),
+    )
+    razon_social = forms.CharField(
+        label='Razón social', min_length=2, max_length=150, required=False,
+        validators=[NOMBRE_EMPRESA],
+        widget=forms.TextInput(attrs={
+            'pattern': PATRON_NOMBRE_EMPRESA,
+            'data-nombre-empresa': 'true',
+        }),
+    )
     departamento = forms.ChoiceField(label='Departamento', required=False,
                                      choices=[('', 'Selecciona...')] + [(d, d) for d in DEPARTAMENTOS])
-    ciudad = forms.CharField(label='Ciudad', max_length=60, required=False)
-    email_empresa = forms.EmailField(label='Correo de la empresa', max_length=120, required=False)
-    telefono_empresa = forms.CharField(label='Teléfono de la empresa', required=False, validators=[CELULAR],
-                                       widget=forms.TextInput(attrs={**NUM, 'maxlength': 10}))
-    direccion_empresa = forms.CharField(label='Dirección de la empresa', min_length=5, max_length=120, required=False)
-    cargo = forms.CharField(label='Tu cargo en la empresa', min_length=2, max_length=50, required=False,
-                            widget=forms.TextInput(attrs={'placeholder': 'Ej. Gerente de Talento Humano'}))
+    ciudad = forms.CharField(
+        label='Ciudad', min_length=2, max_length=60, required=False, validators=[LETRAS],
+        widget=forms.TextInput(attrs={'pattern': PATRON_LETRAS, 'data-solo-letras': 'true'}),
+    )
+    email_empresa = forms.EmailField(
+        label='Correo de la empresa', max_length=120, required=False,
+        widget=forms.EmailInput(attrs={'autocomplete': 'email'}),
+    )
+    telefono_empresa = forms.CharField(
+        label='Teléfono de la empresa', min_length=7, max_length=10, required=False,
+        validators=[TELEFONO_EMPRESA],
+        widget=forms.TextInput(attrs={**NUM, 'pattern': '[0-9]{7,10}'}),
+    )
+    direccion_empresa = forms.CharField(
+        label='Dirección de la empresa', min_length=5, max_length=120, required=False,
+        validators=[DIRECCION],
+        widget=forms.TextInput(attrs={
+            'pattern': PATRON_DIRECCION,
+            'data-direccion': 'true',
+        }),
+    )
+    cargo = forms.CharField(
+        label='Tu cargo en la empresa', min_length=2, max_length=50, required=False,
+        validators=[LETRAS],
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Ej. Gerente de Talento Humano',
+            'pattern': PATRON_LETRAS,
+            'data-solo-letras': 'true',
+        }),
+    )
 
     NOMBRES_PERSONALES = ['tipo_documento', 'numero_documento', 'primer_nombre', 'segundo_nombre',
                           'primer_apellido', 'segundo_apellido', 'email', 'telefono', 'direccion',

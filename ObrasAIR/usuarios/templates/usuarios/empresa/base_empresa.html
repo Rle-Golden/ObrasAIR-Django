@@ -19,13 +19,12 @@
             <em class="insignia">Empresa</em>
         </a>
 
-        {# Los enlaces con almohadilla son temporales: se cambian por su ruta cuando existan las demás páginas #}
         <div class="nav-links">
             <a href="{% url 'empresa_index' %}" class="{% if request.resolver_match.url_name == 'empresa_index' %}activo{% endif %}">Inicio</a>
-            <a href="#">Ofertas de empleo</a>
-            <a href="#">Postulaciones</a>
+            <a href="{% url 'empresa_ofertas' %}" class="{% if request.resolver_match.url_name == 'empresa_ofertas' %}activo{% endif %}">Ofertas de empleo</a>
+            <a href="{% url 'empresa_postulaciones' %}" class="{% if request.resolver_match.url_name == 'empresa_postulaciones' %}activo{% endif %}">Postulaciones</a>
             <a href="{% url 'empresa_gestion' %}" class="{% if request.resolver_match.url_name == 'empresa_gestion' %}activo{% endif %}">Gestión de la empresa{% if solicitudes_pendientes %}<span class="badge">{{ solicitudes_pendientes }}</span>{% endif %}</a>
-            <a href="#">Mi perfil</a>
+            <a href="{% url 'empresa_perfil' %}" class="{% if request.resolver_match.url_name == 'empresa_perfil' %}activo{% endif %}">Mi perfil</a>
         </div>
 
         <div class="nav-actions">

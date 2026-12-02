@@ -1,0 +1,352 @@
+{% extends 'usuarios/empresa/base_empresa.html' %}
+{% load static %}
+
+{% block titulo %}Postulaciones recibidas{% endblock %}
+{% block banda_titulo %}Postulaciones recibidas{% endblock %}
+{% block banda_texto %}Revisa a los aspirantes de cada oferta, consulta su hoja de vida y actualiza su estado.{% endblock %}
+{% block css %}
+<link rel="stylesheet" href="{% static 'usuarios/gestion.css' %}">
+<link rel="stylesheet" href="{% static 'usuarios/empresa_postulaciones.css' %}">
+{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+
+    <section class="filtros">
+        <div class="filtros-cab">
+            <p class="resumen">
+                <b>{{ total }}</b>
+                postulaci{{ total|pluralize:"ón,ones" }} en <b>{{ pagina.paginator.count }}</b>
+                oferta{{ pagina.paginator.count|pluralize }}{% if hay_filtros %} con estos filtros{% endif %}
+            </p>
+            <div class="filtros-acc">
+                <a href="{% url 'empresa_postulaciones' %}" class="btn btn-outline">Limpiar filtros</a>
+                <a href="{% url 'empresa_postulaciones_pdf' %}{% if qs %}?{{ qs }}{% endif %}" class="btn btn-outline btn-pdf" target="_blank" rel="noopener">Reporte de postulaciones</a>
+                <a href="{% url 'empresa_ofertas_pdf' %}{% if qs %}?{{ qs }}{% endif %}" class="btn btn-primary btn-pdf" target="_blank" rel="noopener">Reporte de ofertas con postulados</a>
+            </div>
+        </div>
+
+        <form class="filtros-form filtros-emp" method="get">
+            <div class="field">
+                <label for="q">Buscar</label>
+                <input id="q" name="q" type="search" value="{{ f.q }}" placeholder="Aspirante, correo, documento u oferta">
+            </div>
+            <div class="field">
+                <label for="estado">Estado</label>
+                <select id="estado" name="estado" data-autoenvio>
+                    <option value="" {% if not f.estado %}selected{% endif %}>Todos</option>
+                    {% for valor, etiqueta in estados %}
+                    <option value="{{ valor }}" {% if f.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="oferta">Oferta</label>
+                <select id="oferta" name="oferta" data-autoenvio>
+                    <option value="" {% if not f.oferta %}selected{% endif %}>Todas</option>
+                    {% for o in ofertas_filtro %}
+                    <option value="{{ o.pk }}" {% if f.oferta == o.pk|stringformat:"s" %}selected{% endif %}>{{ o.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if empresas|length > 1 %}
+            <div class="field">
+                <label for="empresa">Empresa</label>
+                <select id="empresa" name="empresa" data-autoenvio>
+                    <option value="" {% if not f.empresa %}selected{% endif %}>Todas</option>
+                    {% for e in empresas %}
+                    <option value="{{ e.pk }}" {% if f.empresa == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.nombre_comercial }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="field">
+                <label for="vigencia">Vigencia de la oferta</label>
+                <select id="vigencia" name="vigencia" data-autoenvio>
+                    <option value="" {% if not f.vigencia %}selected{% endif %}>Todas</option>
+                    <option value="abiertas" {% if f.vigencia == 'abiertas' %}selected{% endif %}>Abiertas</option>
+                    <option value="cerradas" {% if f.vigencia == 'cerradas' %}selected{% endif %}>Cerradas</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="jornada">Jornada</label>
+                <select id="jornada" name="jornada" data-autoenvio>
+                    <option value="" {% if not f.jornada %}selected{% endif %}>Todas</option>
+                    {% for valor, etiqueta in jornadas %}
+                    <option value="{{ valor }}" {% if f.jornada == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="contrato">Contrato</label>
+                <select id="contrato" name="contrato" data-autoenvio>
+                    <option value="" {% if not f.contrato %}selected{% endif %}>Todos</option>
+                    {% for valor, etiqueta in contratos %}
+                    <option value="{{ valor }}" {% if f.contrato == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="desde">Postulados desde</label>
+                <input id="desde" name="desde" type="date" value="{{ f.desde }}">
+            </div>
+            <div class="field">
+                <label for="hasta">Postulados hasta</label>
+                <input id="hasta" name="hasta" type="date" value="{{ f.hasta }}">
+            </div>
+            <div class="field">
+                <label for="orden">Ordenar aspirantes</label>
+                <select id="orden" name="orden" data-autoenvio>
+                    <option value="recientes" {% if f.orden == 'recientes' %}selected{% endif %}>Más recientes</option>
+                    <option value="antiguas" {% if f.orden == 'antiguas' %}selected{% endif %}>Más antiguas</option>
+                    <option value="nombre" {% if f.orden == 'nombre' %}selected{% endif %}>Nombre del aspirante</option>
+                </select>
+            </div>
+            <button class="btn btn-primary btn-buscar" type="submit">Buscar</button>
+        </form>
+    </section>
+
+    {% for m in messages %}
+        <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+    {% endfor %}
+
+    <div class="zona-ofertas">
+        {% if pagina %}
+        <div class="maestro" id="vista-maestro">
+
+            <section class="panel maestro-lista" aria-label="Mis ofertas">
+                <div class="panel-cab">
+                    <div><h2>Mis ofertas</h2><p>Elige una para ver a sus postulados</p></div>
+                </div>
+                <div class="lista-ofertas">
+                    {% for o in pagina %}
+                    <button type="button" class="item-oferta" data-detalle="of-{{ o.pk }}">
+                        <span class="av">{{ o.empresa.nombre_comercial|slice:":2"|upper }}</span>
+                        <span class="io-info">
+                            <b>{{ o.nombre }}</b>
+                            <span>{{ o.empresa.nombre_comercial }} · {{ o.empresa.ciudad }}</span>
+                            <span>{{ o.postulados|length }} postulado{{ o.postulados|length|pluralize }}{% if o.nuevas %} · <strong class="nuevas">{{ o.nuevas }} nueva{{ o.nuevas|pluralize }}</strong>{% endif %}</span>
+                        </span>
+                        {% if o.vigente %}<span class="estado on">Abierta</span>{% else %}<span class="estado off">Cerrada</span>{% endif %}
+                    </button>
+                    {% endfor %}
+                </div>
+
+                {% if pagina.paginator.num_pages > 1 %}
+                <div class="paginacion">
+                    {% if pagina.has_previous %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+                    <span>{{ pagina.number }} / {{ pagina.paginator.num_pages }}</span>
+                    {% if pagina.has_next %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+                </div>
+                {% endif %}
+            </section>
+
+            <section class="panel maestro-detalle" id="detalle-oferta" aria-live="polite">
+                {% for o in pagina %}
+                <article class="oferta-det" id="of-{{ o.pk }}" hidden>
+                    <header class="od-cab">
+                        <span class="av">{{ o.empresa.nombre_comercial|slice:":2"|upper }}</span>
+                        <div class="od-tit">
+                            <h2>{{ o.nombre }}</h2>
+                            <p class="od-emp">{{ o.empresa.nombre_comercial }} · {{ o.empresa.ciudad }}, {{ o.empresa.departamento }}</p>
+                        </div>
+                        {% if o.vigente %}<span class="estado on">Abierta</span>{% else %}<span class="estado off">Cerrada</span>{% endif %}
+                    </header>
+
+                    <div class="od-salario">${{ o.salario|floatformat:"0g" }} <small>/ mes</small></div>
+                    <div class="tags">
+                        <span class="tag">{{ o.get_jornada_display }}</span>
+                        {% if o.tiempo_horas %}<span class="tag">{{ o.tiempo_horas }} horas</span>{% endif %}
+                        <span class="tag hot">{{ o.get_tipo_contrato_display }}</span>
+                    </div>
+
+                    <dl class="datos od-datos">
+                        <div><dt>Publicada</dt><dd>Hace {{ o.fecha_creacion|timesince }}</dd></div>
+                        <div><dt>Cierra</dt><dd>{{ o.fecha_cierre|date:"j M Y" }}</dd></div>
+                        <div class="completo"><dt>Dirección del puesto</dt><dd>{{ o.direccion }}</dd></div>
+                    </dl>
+
+                    <section class="postulados">
+                        <div class="postulados-cab">
+                            <h3>Postulados ({{ o.postulados|length }})</h3>
+                        </div>
+                        {% for p in o.postulados %}
+                        <div class="postulado">
+                            <div class="av redondo">{{ p.usuario.primer_nombre|slice:":1" }}{{ p.usuario.primer_apellido|slice:":1" }}</div>
+                            <div class="info">
+                                <b>{{ p.usuario.get_full_name }}</b>
+                                <span>Postulado el {{ p.fecha_postulacion|date:"j M Y" }} · Actualizado el {{ p.fecha_actualizacion|date:"j M Y" }}</span>
+                            </div>
+                            <span class="estado {{ p.chip }}">{{ p.get_estado_display }}</span>
+                            {% if p.consultable %}
+                            <div class="postulado-acc">
+                                <button type="button" class="btn btn-outline btn-sm" data-ver-perfil
+                                        data-nombre="{{ p.usuario.get_full_name }}"
+                                        data-oferta="{{ o.nombre }}"
+                                        data-doc="{{ p.usuario.get_tipo_documento_display }} {{ p.usuario.numero_documento }}"
+                                        data-email="{{ p.usuario.email }}"
+                                        data-tel="{{ p.usuario.telefono }}"
+                                        data-dir="{{ p.usuario.direccion }}"
+                                        data-estado="{{ p.get_estado_display }}"
+                                        data-cv="{% if p.tiene_cv %}{% url 'empresa_hoja_vida' p.pk %}{% endif %}">Ver perfil</button>
+                                {% if p.tiene_cv %}
+                                <a class="btn btn-outline btn-sm" href="{% url 'empresa_hoja_vida' p.pk %}" target="_blank" rel="noopener">Hoja de vida</a>
+                                {% else %}
+                                <span class="od-nota">Sin hoja de vida</span>
+                                {% endif %}
+                                <button type="button" class="btn btn-primary btn-sm" data-cambiar-estado
+                                        data-url="{% url 'empresa_postulacion_estado' p.pk %}"
+                                        data-nombre="{{ p.usuario.get_full_name }}"
+                                        data-actual="{{ p.estado }}">Cambiar estado</button>
+                            </div>
+                            {% else %}
+                            <span class="od-nota">El aspirante se retiró de esta oferta.</span>
+                            {% endif %}
+                        </div>
+                        {% empty %}
+                        <p class="od-nota">{% if hay_filtros %}Ningún postulado coincide con los filtros.{% else %}Aún nadie se ha postulado a esta oferta.{% endif %}</p>
+                        {% endfor %}
+                    </section>
+
+                    <details class="od-mas">
+                        <summary>Ver descripción y requisitos de la oferta</summary>
+                        <div class="od-bloque">
+                            <h3>Descripción</h3>
+                            <p>{{ o.descripcion|linebreaksbr }}</p>
+                        </div>
+                        <div class="od-bloque">
+                            <h3>Requisitos</h3>
+                            <p>{{ o.requisitos|linebreaksbr }}</p>
+                        </div>
+                    </details>
+                </article>
+                {% endfor %}
+            </section>
+
+        </div>
+
+        {% else %}
+        <div class="panel">
+            <div class="od-vacio">
+                <h2>{% if hay_filtros %}Sin resultados{% else %}Aún no hay ofertas con postulaciones{% endif %}</h2>
+                <p>{% if hay_filtros %}No hay postulaciones que coincidan con los filtros. Prueba con otros o límpialos.{% else %}Cuando los aspirantes se postulen a las ofertas de tu empresa, aparecerán aquí.{% endif %}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<dialog id="modal-perfil" class="modal">
+    <h2 id="perfil-nombre"></h2>
+    <p id="perfil-oferta"></p>
+    <dl class="perfil-datos">
+        <div><dt>Documento</dt><dd id="perfil-doc"></dd></div>
+        <div><dt>Correo</dt><dd><a id="perfil-email"></a></dd></div>
+        <div><dt>Teléfono</dt><dd><a id="perfil-tel"></a></dd></div>
+        <div><dt>Dirección</dt><dd id="perfil-dir"></dd></div>
+        <div><dt>Estado en la oferta</dt><dd id="perfil-estado"></dd></div>
+    </dl>
+    <div class="modal-acc">
+        <button type="button" class="btn btn-outline" id="perfil-cerrar">Cerrar</button>
+        <a class="btn btn-primary" id="perfil-cv" target="_blank" rel="noopener" hidden>Ver hoja de vida</a>
+    </div>
+</dialog>
+
+<dialog id="modal-estado" class="modal">
+    <form method="post" id="form-estado">
+        {% csrf_token %}
+        <input type="hidden" name="next" id="estado-next" value="">
+        <h2 id="estado-titulo"></h2>
+        <p>Elige el nuevo estado de esta postulación. El aspirante lo verá reflejado en su panel.</p>
+        <div class="campo-modal">
+            <label for="estado-nuevo">Estado</label>
+            <select id="estado-nuevo" name="estado">
+                {% for valor, etiqueta in estados_editables %}
+                <option value="{{ valor }}">{{ etiqueta }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" id="estado-cancelar">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar estado</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block js %}
+<script>
+    var items = document.querySelectorAll('.item-oferta');
+    var detalles = document.querySelectorAll('.oferta-det');
+    var panelDetalle = document.getElementById('detalle-oferta');
+    var modalPerfil = document.getElementById('modal-perfil');
+    var modalEstado = document.getElementById('modal-estado');
+    var formEstado = document.getElementById('form-estado');
+
+    document.querySelectorAll('[data-autoenvio]').forEach(function (s) {
+        s.addEventListener('change', function () { s.form.submit(); });
+    });
+
+    function seleccionar(id, desplazar) {
+        items.forEach(function (i) {
+            var activa = i.dataset.detalle === id;
+            i.classList.toggle('activa', activa);
+            i.setAttribute('aria-current', activa ? 'true' : 'false');
+        });
+        detalles.forEach(function (d) { d.hidden = d.id !== id; });
+        history.replaceState(null, '', '#' + id);
+        if (desplazar && window.matchMedia('(max-width: 960px)').matches) {
+            panelDetalle.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    items.forEach(function (i) {
+        i.addEventListener('click', function () { seleccionar(i.dataset.detalle, true); });
+    });
+
+    if (items.length) {
+        var inicial = window.location.hash.slice(1);
+        var existe = Array.prototype.some.call(items, function (i) { return i.dataset.detalle === inicial; });
+        seleccionar(existe ? inicial : items[0].dataset.detalle, false);
+    }
+
+    document.querySelectorAll('[data-ver-perfil]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var d = btn.dataset;
+            var email = document.getElementById('perfil-email');
+            var tel = document.getElementById('perfil-tel');
+            var cv = document.getElementById('perfil-cv');
+            document.getElementById('perfil-nombre').textContent = d.nombre;
+            document.getElementById('perfil-oferta').textContent = 'Postulación a «' + d.oferta + '»';
+            document.getElementById('perfil-doc').textContent = d.doc;
+            document.getElementById('perfil-dir').textContent = d.dir;
+            document.getElementById('perfil-estado').textContent = d.estado;
+            email.textContent = d.email;
+            email.href = 'mailto:' + d.email;
+            tel.textContent = d.tel;
+            tel.href = 'tel:' + d.tel;
+            cv.hidden = !d.cv;
+            if (d.cv) cv.href = d.cv;
+            modalPerfil.showModal();
+        });
+    });
+
+    document.querySelectorAll('[data-cambiar-estado]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var seleccion = document.getElementById('estado-nuevo');
+            formEstado.action = btn.dataset.url;
+            document.getElementById('estado-next').value = window.location.pathname + window.location.search + window.location.hash;
+            document.getElementById('estado-titulo').textContent = 'Cambiar el estado de ' + btn.dataset.nombre;
+            seleccion.value = btn.dataset.actual;
+            if (seleccion.value !== btn.dataset.actual) seleccion.value = 'en_revision';
+            modalEstado.showModal();
+        });
+    });
+
+    document.getElementById('perfil-cerrar').addEventListener('click', function () { modalPerfil.close(); });
+    document.getElementById('estado-cancelar').addEventListener('click', function () { modalEstado.close(); });
+    [modalPerfil, modalEstado].forEach(function (m) {
+        m.addEventListener('click', function (e) { if (e.target === m) m.close(); });
+    });
+</script>
+{% endblock %}

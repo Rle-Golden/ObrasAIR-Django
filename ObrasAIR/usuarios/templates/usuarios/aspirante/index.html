@@ -35,7 +35,7 @@
     {% endif %}
 
     {% if solicitud_pendiente %}
-        <div class="msg">Tu solicitud para vincularte a <b>{{ solicitud_pendiente.empresa.nombre_comercial }}</b> está pendiente de aprobación.</div>
+        <div class="msg">Tu solicitud para vincularte a <b>{{ solicitud_pendiente.empresa.nombre_comercial }}</b> está pendiente de aprobación. Tu cuenta tendrá acceso al panel de empresa cuando el representante principal la apruebe.</div>
     {% else %}
         <div class="msg">¿Trabajas en una empresa registrada? <a href="{% url 'aspirante_vincular_empresa' %}">Solicita vincularte</a>.</div>
     {% endif %}

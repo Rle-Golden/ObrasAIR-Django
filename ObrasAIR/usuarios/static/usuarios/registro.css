@@ -6,11 +6,12 @@
 
 .registro .auth-form {
 	flex: 1 1 64%;
-	align-items: flex-start;
+	align-items: stretch;
 	padding: 44px;
 }
 
 .registro .auth-form-in {
+	width: 100%;
 	max-width: none;
 }
 
@@ -69,6 +70,11 @@
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 0 16px;
+	align-items: start;
+}
+
+.campo {
+	min-width: 0;
 }
 
 .campo.completo {
@@ -89,8 +95,8 @@
 
 .campo select {
 	width: 100%;
-	min-height: 48px;
-	padding: 11px 40px 11px 14px;
+	min-height: 46px;
+	padding: 10px 40px 10px 14px;
 	border-radius: 10px;
 	border: 1.5px solid transparent;
 	font: 500 15px 'Barlow', sans-serif;
@@ -98,12 +104,17 @@
 	outline: none;
 	cursor: pointer;
 	appearance: none;
-	background: var(--fog) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23455A7A' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 16px;
-	transition: border-color .2s, box-shadow .2s;
+	background-color: var(--fog);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23455A7A' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 14px center;
+	background-size: 16px;
+	transition: border-color .2s, background-color .2s, box-shadow .2s;
 }
 
 .campo select:focus {
 	border-color: var(--blue);
+	background-color: var(--white);
 	box-shadow: 0 0 0 4px rgba(14, 165, 233, .12);
 }
 
@@ -113,9 +124,10 @@
 	font-size: 12.5px;
 }
 
-.campo.con-error input, .campo.con-error select {
+.campo.con-error input,
+.campo.con-error select {
 	border-color: #DC2626;
-	background: var(--white);
+	background-color: var(--white);
 	box-shadow: 0 0 0 3px rgba(220, 38, 38, .1);
 }
 
@@ -131,27 +143,52 @@
 	min-height: 18px;
 }
 
-.nit-estado.ok { color: #15803D; }
-.nit-estado.nueva { color: var(--blue-deep); }
-.nit-estado.error { color: #B91C1C; }
-.nit-estado.cargando { color: var(--text-mid); }
+.nit-estado.ok {
+	color: #15803D;
+}
 
+.nit-estado.nueva {
+	color: var(--blue-deep);
+}
+
+.nit-estado.error {
+	color: #B91C1C;
+}
+
+.nit-estado.cargando {
+	color: var(--text-mid);
+}
+
+/* Bloque para registrar una empresa nueva */
 .empresa-nueva {
-	margin: 4px 0 18px;
-	padding: 16px 18px;
-	border: 1.5px dashed var(--border);
+	margin: 6px 0 20px;
+	padding: 18px 20px;
+	border: 1.5px solid var(--border);
 	border-radius: 14px;
-	background: var(--fog);
+	background: var(--white);
+	box-shadow: var(--shadow-sm);
+}
+
+.empresa-nueva input,
+.empresa-nueva select,
+.empresa-nueva textarea {
+	background-color: var(--fog);
+}
+
+.empresa-nueva input:focus,
+.empresa-nueva select:focus,
+.empresa-nueva textarea:focus {
+	background-color: var(--white);
 }
 
 .aviso-empresa {
 	font-size: 13.5px;
 	color: var(--text-mid);
-	margin-bottom: 12px;
+	margin-bottom: 14px;
 }
 
 .empresa-nueva .grid-form {
-	margin-top: 16px;
+	margin-top: 8px;
 }
 
 @media (max-width: 820px) {
@@ -176,3 +213,4 @@
 		grid-column: auto;
 	}
 }
+```[cite: 3]

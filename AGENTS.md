@@ -27,8 +27,8 @@ El proyecto tiene tres apps y **el negocio vive en dos de ellas**:
 | App | Responsabilidad | Peso |
 |---|---|---|
 | `usuarios` | Cuentas, roles, autenticación, paneles (admin/aspirante/empresa), hoja de vida y casi todas las vistas | La más grande |
-| **`oferta_empleo`** | **Empresas, representantes, solicitudes de vínculo y ofertas** | Modelos + reglas + 2 vistas de admin |
-| **`postulaciones`** | **Solo el modelo `Postulacion`** (la acción está en `usuarios.views`) | La más pequeña |
+| **`oferta_empleo`** | **Empresas, representantes, solicitudes de vínculo y ofertas** | Modelos + reglas + vistas admin y gestión de ofertas |
+| **`postulaciones`** | **Postulaciones de aspirantes y empresas** | Modelo, vistas, rutas y plantillas |
 
 Si una tarea toca empresas, ofertas o postulaciones, **empieza por leer §5 y
 §6** de este documento: ahí está el detalle de esas dos apps y las trampas que
@@ -39,7 +39,7 @@ más tiempo cuestan.
 | Rol | Valor exacto en BD | Qué hace hoy |
 |---|---|---|
 | Administrador | `Administrador` | Panel `/panel/`: métricas, ofertas, usuarios (con PDF), empresas y su perfil |
-| Representante de empresa | `Representante de empresa` | Panel `/empresa/` (inicio y gestión) y `/empresa/gestion/`: edita datos y responde solicitudes de vínculo. Aún no publica ofertas |
+| Representante de empresa | `Representante de empresa` | Panel `/empresa/`: inicio, ofertas, postulaciones, gestión y perfil |
 | Aspirante | `Aspirante` | Panel `/aspirante/`: inicio, ofertas, perfil, hoja de vida y solicitud de vínculo a empresa |
 
 Los valores de rol se comparan con **strings literales** en vistas y plantillas
@@ -88,20 +88,23 @@ ObrasAIR-Django/                        <- raíz del repo
     │   ├── admin.py                    <- registra Empresa, RepresentanteEmpresa,
     │   │                                  OfertaEmpleo y SolicitudVinculo
     │   ├── models.py                   <- Empresa, RepresentanteEmpresa, SolicitudVinculo, OfertaEmpleo
+    │   ├── forms.py                    <- formulario de ofertas con cargos agrupados
     │   ├── reglas.py                   <- vínculo activo, representante principal, solicitudes
-    │   ├── views.py                    <- AdminOfertasView, AdminOfertaEliminarView
-    │   ├── urls.py                     <- solo /panel/ofertas/ (2 rutas)
+    │   ├── views.py                    <- administración y publicación/gestión de ofertas de empresa
+    │   ├── urls.py                     <- /panel/ofertas/ y /empresa/ofertas/
     │   ├── migrations/                 <- 0001_initial + 0002_solicitudvinculo
     │   └── templates/
     │       ├── aspirante/ofertas.html            <- la renderiza AspiranteOfertasView (usuarios)
-    │       └── oferta_empleo/admin/ofertas.html  <- la renderiza AdminOfertasView
-    └── postulaciones/                  <- DOMINIO: solo el modelo Postulacion
+    │       ├── oferta_empleo/admin/ofertas.html  <- la renderiza AdminOfertasView
+    │       └── oferta_empleo/empresa/ofertas.html <- la renderiza EmpresaOfertasView
+    └── postulaciones/                  <- DOMINIO: seguimiento de postulaciones
         ├── models.py                   <- Postulacion (estado + único usuario/oferta)
         ├── admin.py                    <- registra Postulacion en /admin/
-        ├── views.py                    <- vacío: el flujo vive en usuarios.views
-        ├── tests.py                    <- vacío
+        ├── views.py                    <- listados, estados, CV y reportes
+        ├── urls.py                     <- rutas de aspirante y representante de empresa
+        ├── tests.py
         ├── migrations/0001_initial.py
-        └── (no hay urls.py ni templates/)
+        └── templates/postulaciones/empresa/
 ```
 
 **Importante:** todos los comandos se ejecutan dentro de `ObrasAIR/`
@@ -211,12 +214,11 @@ Nota: `venv` corre **Python 3.14.6**, pero Django 5.0 solo soporta oficialmente
 
 ## 4. Rutas y vistas
 
-`ObrasAIR/ObrasAIR/urls.py` incluye `admin/`, `usuarios.urls` y
-`oferta_empleo.urls`. **Casi todas las rutas viven en `usuarios.urls`**, incluso
-las de ofertas y postulaciones; `oferta_empleo.urls` solo aporta las dos del
-panel de administración de ofertas. `postulaciones` **no tiene `urls.py`, ni
-vistas, ni plantillas**: el flujo de postulación es `PostularView` (en
-`usuarios.views`) y la tabla `postulacion`.
+`ObrasAIR/ObrasAIR/urls.py` incluye `admin/`, `usuarios.urls`,
+`oferta_empleo.urls` y `postulaciones.urls`. La mayoría de rutas de paneles vive
+en `usuarios.urls`; `oferta_empleo.urls` aporta las de administración y gestión
+de ofertas, y `postulaciones.urls` las de seguimiento de postulaciones. La acción
+de postularse a una oferta sigue en `PostularView` (`usuarios.views`).
 
 | URL | Nombre | Vista | Acceso |
 |---|---|---|---|
@@ -247,7 +249,13 @@ vistas, ni plantillas**: el flujo de postulación es `PostularView` (en
 | `/aspirante/hoja-de-vida/subir/` | `aspirante_hoja_vida_subir` | `HojaVidaSubirView` (POST) | Aspirante |
 | `/aspirante/hoja-de-vida/eliminar/` | `aspirante_hoja_vida_eliminar` | `HojaVidaEliminarView` (POST) | Aspirante |
 | `/empresa/` | `empresa_index` | `EmpresaIndexView` | Representante de empresa |
+| `/empresa/ofertas/` | `empresa_ofertas` | `EmpresaOfertasView` | Representante de empresa |
+| `/empresa/ofertas/crear/` | `empresa_oferta_crear` | `EmpresaOfertaCrearView` (POST) | Representante de empresa |
+| `/empresa/ofertas/<pk>/editar/` | `empresa_oferta_editar` | `EmpresaOfertaEditarView` (POST) | Representante de empresa |
+| `/empresa/ofertas/<pk>/estado/` | `empresa_oferta_estado` | `EmpresaOfertaEstadoView` (POST) | Representante de empresa |
+| `/empresa/ofertas/<pk>/eliminar/` | `empresa_oferta_eliminar` | `EmpresaOfertaEliminarView` (POST) | Representante de empresa |
 | `/empresa/gestion/` | `empresa_gestion` | `EmpresaGestionView` (GET/POST) | Representante de empresa |
+| `/empresa/perfil/` | `empresa_perfil` | `EmpresaPerfilView` | Representante de empresa |
 | `/empresa/solicitudes/<pk>/responder/` | `empresa_solicitud_responder` | `SolicitudResponderView` (POST) | Representante **principal** |
 | `/admin/` | — | Django admin | `is_staff` |
 
@@ -277,15 +285,21 @@ vistas, ni plantillas**: el flujo de postulación es `PostularView` (en
   contraseña de Django. Al registrarse, inicia sesión automáticamente.
 - **`ComprobarNitView`**: solo GET público; devuelve `{valido, existe, activa,
   nombre}`. Es ayuda visual: el submit revalida todo.
-- **`EmpresaGestionView`**: GET/POST; cualquier representante activo edita los
-  datos de la empresa, pero solo el representante principal ve y responde
+- **`EmpresaGestionView`**: los representantes activos consultan los datos de
+  su empresa; solo el representante principal puede editarlos y responder
   solicitudes.
+- **`EmpresaOfertasView`**: lista ofertas del mercado o las de la propia empresa,
+  con filtros y paginación. Las vistas asociadas permiten crear, editar, cerrar,
+  reabrir y eliminar ofertas propias.
+- **`OfertaEmpleoForm`**: ofrece un selector de cargos de construcción agrupados
+  desde labores de apoyo hasta puestos profesionales y especializados. Al editar,
+  conserva como opción el nombre de una oferta antigua que no esté en el listado.
 - **`SolicitudResponderView`**: aprobar crea/activa el `RepresentanteEmpresa` y
   cambia el rol del solicitante a `Representante de empresa`; rechazar lo deja
   como `Aspirante` y permite reintentar.
 - **`SoloAdminMixin` / `SoloAspiranteMixin` / `SoloRepresentanteMixin`**:
   `UserPassesTestMixin` que exigen `rol.tipo_rol`. Anónimos van al login;
-  autenticados sin permiso reciben 403.
+  las vistas de aspirante/empresa redirigen a la página del rol actual si cambió.
 - **Representante principal**: el `RepresentanteEmpresa` activo más antiguo (por
   `id`) cuya cuenta también está activa. Si se inactiva, pasa el siguiente. Vive
   en `oferta_empleo/reglas.py` junto con `vinculo_activo()`,
@@ -318,17 +332,18 @@ gestionan desde `/admin/`.
 
 ### Panel de empresa (`/empresa/`)
 
-- `usuarios/empresa/base_empresa.html`: layout con navbar (Inicio, Ofertas `#`,
-  Postulaciones `#`, **Gestión de la empresa** con badge de pendientes, Mi perfil
-  `#`) e insignia "Empresa".
+- `usuarios/empresa/base_empresa.html`: layout con navbar enlazado a Inicio,
+  Ofertas, Postulaciones, Gestión de la empresa (badge de pendientes) y Mi perfil.
 - `usuarios/empresa/index.html`: KPIs de la empresa, postulaciones recientes,
-  ofertas y distribución por estado; aviso con enlace a la gestión si hay
-  solicitudes.
+  ofertas y distribución por estado; enlaces a las listas y aviso con enlace a la
+  gestión si hay solicitudes.
 - `usuarios/empresa/gestion.html`: edición de los datos de la empresa (`EmpresaForm`,
   NIT en solo lectura) y bandeja lateral de solicitudes con "Ver datos",
-  "Aprobar" y "Rechazar". El modal muestra datos personales y el cargo solicitado
-  (sin hoja de vida). Solo el representante principal ve la bandeja.
-- Los enlaces de Ofertas, Postulaciones y Mi perfil siguen en `#`.
+  "Aprobar" y "Rechazar". Solo el representante principal puede modificar los
+  datos o responder solicitudes.
+- `oferta_empleo/templates/oferta_empleo/empresa/ofertas.html`: consulta del
+  mercado, listado de ofertas propias, filtros, publicación, edición, cierre,
+  reapertura y eliminación.
 
 ### Panel del aspirante (`/aspirante/`)
 
@@ -385,24 +400,23 @@ externas. `STATIC_URL = 'static/'` (sin barra inicial) y no hay
   edición/borrado de su cuenta.
 - Panel de aspirante: inicio, ofertas, perfil, hoja de vida (PDF ≤ 5 MB) y
   solicitud de vínculo a una empresa.
-- Panel de empresa: inicio y gestión (editar datos y aprobar/rechazar
-  solicitudes de vínculo).
+- Panel de empresa: inicio, ofertas (publicar, editar, cerrar/reabrir y
+  eliminar), postulaciones, gestión y perfil.
 - Django admin para empresas, representantes, ofertas, postulaciones y
   solicitudes.
 
 **Pendiente / incompleto** (no prometer que existe)
 
-- Publicar/editar/cerrar ofertas y ver postulantes desde el panel de empresa.
 - Página **"mis postulaciones"** del aspirante (hoy solo el resumen del inicio y
   el enlace `#` de la navbar).
 - **Gestión de postulaciones** por parte de la empresa (cambiar `estado`).
 - Recuperación de contraseña, páginas legales/FAQ y algunos enlaces `#`
-  ("Ver todas" del inicio admin, "Postulaciones" del aspirante, ofertas/perfil de
-  la navbar de empresa).
+  ("Ver todas" del inicio admin y "Postulaciones" del aspirante).
 - Enlace al panel del aspirante desde la landing.
 - Notificación por correo de solicitudes (solo badge/bandeja in-app).
 - Servido directo de `/media/` (la CV se sirve por `HojaVidaVerView`).
-- Tests: los tres `tests.py` son stubs vacíos.
+- Tests: hay pruebas enfocadas de rutas de ofertas, registro y permisos; faltan
+  pruebas de integración con base de datos para los flujos completos.
 - `Rol.estado_rol` no se usa (`RepresentanteEmpresa.activo` sí).
 
 ---
@@ -439,9 +453,9 @@ externas. `STATIC_URL = 'static/'` (sin barra inicial) y no hay
     redirige con el mensaje `sin_hoja_vida` (no crea la postulación).
 13. **`AspiranteOfertasView` vive en `usuarios/views.py`** pero su plantilla en
     `oferta_empleo/templates/aspirante/ofertas.html` (funciona por `APP_DIRS`).
-14. **La app `usuarios` sigue concentrando la lógica.** `oferta_empleo` ya tiene
-    las vistas de admin de ofertas y las reglas de empresa; `postulaciones` sigue
-    solo con modelos.
+14. **La app `usuarios` concentra autenticación y paneles.** `oferta_empleo`
+    contiene modelos, reglas y vistas de administración/gestión de ofertas;
+    `postulaciones` contiene el modelo y las vistas de postulaciones.
 15. **El repo está a medio commitear**: hay archivos nuevos y modificados. Revisar
     `git status` antes de trabajar y no hacer `git add -A` a ciegas (arrastraría
     `__pycache__`, `db.sqlite3` y `venv`).

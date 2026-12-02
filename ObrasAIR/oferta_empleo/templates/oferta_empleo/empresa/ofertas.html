@@ -1,0 +1,452 @@
+{% extends 'usuarios/empresa/base_empresa.html' %}
+{% load static %}
+
+{% block titulo %}Ofertas de empleo{% endblock %}
+{% block banda_titulo %}Ofertas de empleo{% endblock %}
+{% block banda_texto %}{% if mias and empresa %}Publica y administra las ofertas de {{ empresa.nombre_comercial }}.{% else %}Consulta las ofertas del mercado y publica las de tu empresa.{% endif %}{% endblock %}
+{% block css %}
+<link rel="stylesheet" href="{% static 'usuarios/perfil.css' %}">
+<link rel="stylesheet" href="{% static 'usuarios/registro.css' %}">
+<link rel="stylesheet" href="{% static 'usuarios/gestion.css' %}">
+<link rel="stylesheet" href="{% static 'usuarios/ofertas_empresa.css' %}">
+{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+
+    <section class="filtros">
+        <div class="filtros-cab">
+            <p class="resumen">
+                <b>{{ total }}</b>
+                oferta{{ total|pluralize }}{% if mias %} de tu empresa{% else %} disponible{{ total|pluralize }}{% endif %}{% if hay_filtros %} con estos filtros{% endif %}
+            </p>
+            <div class="filtros-acc">
+                <a href="{% url 'empresa_ofertas' %}{% if mias %}?vista=mias{% endif %}" class="btn btn-outline">Limpiar filtros</a>
+                {% if puede_publicar %}<button type="button" class="btn btn-primary" data-nueva>Publicar oferta</button>{% endif %}
+            </div>
+        </div>
+
+        {# Pestañas: todas las ofertas del mercado / solo las de mi empresa #}
+        <div class="oe-tabs" role="group" aria-label="Tipo de listado">
+            <a href="{% url 'empresa_ofertas' %}" class="{% if not mias %}activo{% endif %}">Ofertas disponibles</a>
+            <a href="{% url 'empresa_ofertas' %}?vista=mias" class="{% if mias %}activo{% endif %}">Ofertas de mi empresa<span class="badge">{{ total_mias }}</span></a>
+        </div>
+
+        <form class="filtros-form filtros-ofertas" method="get">
+            {% if mias %}<input type="hidden" name="vista" value="mias">{% endif %}
+            <div class="field">
+                <label for="q">Buscar</label>
+                <input id="q" name="q" type="search" value="{{ f.q }}" placeholder="{% if mias %}Nombre o ciudad de la oferta{% else %}Oferta, empresa o ciudad{% endif %}">
+            </div>
+            {% if mias %}
+            <div class="field">
+                <label for="estado">Estado</label>
+                <select id="estado" name="estado" data-autoenvio>
+                    <option value="" {% if not f.estado %}selected{% endif %}>Todos</option>
+                    <option value="activas" {% if f.estado == 'activas' %}selected{% endif %}>Activas</option>
+                    <option value="vencidas" {% if f.estado == 'vencidas' %}selected{% endif %}>Vencidas</option>
+                    <option value="inactivas" {% if f.estado == 'inactivas' %}selected{% endif %}>Inactivas</option>
+                </select>
+            </div>
+            {% endif %}
+            <div class="field">
+                <label for="jornada">Jornada</label>
+                <select id="jornada" name="jornada" data-autoenvio>
+                    <option value="" {% if not f.jornada %}selected{% endif %}>Todas</option>
+                    {% for valor, etiqueta in jornadas %}
+                    <option value="{{ valor }}" {% if f.jornada == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="contrato">Contrato</label>
+                <select id="contrato" name="contrato" data-autoenvio>
+                    <option value="" {% if not f.contrato %}selected{% endif %}>Todos</option>
+                    {% for valor, etiqueta in contratos %}
+                    <option value="{{ valor }}" {% if f.contrato == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if not mias %}
+            <div class="field">
+                <label for="salario">Salario mensual</label>
+                <select id="salario" name="salario" data-autoenvio>
+                    <option value="" {% if not f.salario %}selected{% endif %}>Cualquiera</option>
+                    <option value="bajo" {% if f.salario == 'bajo' %}selected{% endif %}>Hasta $1.500.000</option>
+                    <option value="medio" {% if f.salario == 'medio' %}selected{% endif %}>$1.500.000 a $3.000.000</option>
+                    <option value="alto" {% if f.salario == 'alto' %}selected{% endif %}>Más de $3.000.000</option>
+                </select>
+            </div>
+            {% endif %}
+            <div class="field">
+                <label for="orden">Ordenar por</label>
+                <select id="orden" name="orden" data-autoenvio>
+                    <option value="" {% if not f.orden or f.orden == 'recientes' %}selected{% endif %}>Más recientes</option>
+                    <option value="salario" {% if f.orden == 'salario' %}selected{% endif %}>Mayor salario</option>
+                    <option value="cierre" {% if f.orden == 'cierre' %}selected{% endif %}>Cierran pronto</option>
+                </select>
+            </div>
+            <button class="btn btn-primary btn-buscar" type="submit">Buscar</button>
+        </form>
+    </section>
+
+    {% for m in messages %}
+        <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+    {% endfor %}
+
+    {% if not empresa %}
+        <div class="msg">Tu cuenta aún no está vinculada a una empresa activa, así que todavía no puedes publicar ofertas.</div>
+    {% elif not empresa.activa %}
+        <div class="msg error">Tu empresa está inactiva: no puedes publicar ofertas hasta que un administrador la active.</div>
+    {% endif %}
+
+    <div class="zona-ofertas">
+
+        {# Sin selección: tarjetas, como en las páginas de administrador y aspirante #}
+        <div class="grid" id="vista-tarjetas">
+            {% for o in pagina %}
+            <article class="card card-oferta" data-detalle="of-{{ o.pk }}">
+                <div class="card-top">
+                    <div class="avatar">{{ o.empresa.nombre_comercial|slice:":2"|upper }}</div>
+                    <div>
+                        <div class="empresa">{{ o.empresa.nombre_comercial }}</div>
+                        <div class="lugar">{{ o.empresa.ciudad }}, {{ o.empresa.departamento }}</div>
+                    </div>
+                    {% if mias %}
+                        {% if not o.activa %}<span class="estado off">Inactiva</span>
+                        {% elif o.fecha_cierre < ahora %}<span class="estado venc">Vencida</span>
+                        {% else %}<span class="estado on">Activa</span>{% endif %}
+                    {% elif empresa and o.empresa_id == empresa.pk %}<span class="estado on">Tu empresa</span>{% endif %}
+                </div>
+                <h3>{{ o.nombre }}</h3>
+                <div class="salario">${{ o.salario|floatformat:"0g" }} <small>/ mes</small></div>
+                <div class="tags">
+                    <span class="tag">{{ o.get_jornada_display }}</span>
+                    <span class="tag">{{ o.get_tipo_contrato_display }}</span>
+                    {% if mias %}<span class="tag hot">{{ o.n_post }} postulaci{{ o.n_post|pluralize:"ón,ones" }}</span>{% endif %}
+                </div>
+                <p class="desc">{{ o.descripcion }}</p>
+                <p class="req"><b>Requisitos:</b> {{ o.requisitos }}</p>
+                <div class="card-foot">
+                    <div class="fechas">Publicada hace {{ o.fecha_creacion|timesince }}<br>Cierra el {{ o.fecha_cierre|date:"j M Y" }}</div>
+                    <button type="button" class="btn btn-primary">Ver detalle</button>
+                </div>
+            </article>
+            {% empty %}
+            <div class="panel vacio-grid">
+                <div class="od-vacio">
+                    <h2>{% if hay_filtros %}Sin resultados{% elif mias %}Aún no has publicado ofertas{% else %}No hay ofertas disponibles{% endif %}</h2>
+                    <p>{% if hay_filtros %}No hay ofertas que coincidan con los filtros. Prueba con otros o límpialos.{% elif mias %}Publica la primera oferta de tu empresa para empezar a recibir postulaciones.{% else %}Vuelve pronto: las empresas publican ofertas nuevas cada día.{% endif %}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {# Con una oferta seleccionada: lista a la izquierda y detalle a la derecha #}
+        <div class="maestro" id="vista-maestro" hidden>
+
+            <section class="panel maestro-lista" aria-label="Lista de ofertas">
+                <div class="panel-cab">
+                    <div><h2>Ofertas</h2><p>Elige una para ver su detalle</p></div>
+                    <button type="button" class="ver" data-deseleccionar>Ver todas</button>
+                </div>
+                <div class="lista-ofertas">
+                    {% for o in pagina %}
+                    <button type="button" class="item-oferta" data-detalle="of-{{ o.pk }}">
+                        <span class="av">{{ o.empresa.nombre_comercial|slice:":2"|upper }}</span>
+                        <span class="io-info">
+                            <b>{{ o.nombre }}</b>
+                            <span>{{ o.empresa.nombre_comercial }} · {{ o.empresa.ciudad }}</span>
+                            <span class="io-sal">${{ o.salario|floatformat:"0g" }}</span>
+                        </span>
+                        {% if mias %}
+                            {% if not o.activa %}<span class="estado off">Inactiva</span>
+                            {% elif o.fecha_cierre < ahora %}<span class="estado venc">Vencida</span>
+                            {% else %}<span class="estado on">Activa</span>{% endif %}
+                        {% elif empresa and o.empresa_id == empresa.pk %}<span class="estado on">Tu empresa</span>{% endif %}
+                    </button>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="panel maestro-detalle" id="detalle-oferta" aria-live="polite">
+                {% for o in pagina %}
+                <article class="oferta-det" id="of-{{ o.pk }}" hidden>
+                    <header class="od-cab">
+                        <span class="av">{{ o.empresa.nombre_comercial|slice:":2"|upper }}</span>
+                        <div class="od-tit">
+                            <h2>{{ o.nombre }}</h2>
+                            <p class="od-emp">{{ o.empresa.nombre_comercial }} · {{ o.empresa.ciudad }}, {{ o.empresa.departamento }}</p>
+                        </div>
+                        {% if mias %}
+                            {% if not o.activa %}<span class="estado off">Inactiva</span>
+                            {% elif o.fecha_cierre < ahora %}<span class="estado venc">Vencida</span>
+                            {% else %}<span class="estado on">Activa</span>{% endif %}
+                        {% elif empresa and o.empresa_id == empresa.pk %}<span class="estado on">Tu empresa</span>{% endif %}
+                        <button type="button" class="od-cerrar" data-deseleccionar aria-label="Cerrar detalle">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
+                    </header>
+
+                    <div class="od-salario">${{ o.salario|floatformat:"0g" }} <small>/ mes</small></div>
+                    <div class="tags">
+                        <span class="tag">{{ o.get_jornada_display }}</span>
+                        {% if o.tiempo_horas %}<span class="tag">{{ o.tiempo_horas }} horas</span>{% endif %}
+                        <span class="tag hot">{{ o.get_tipo_contrato_display }}</span>
+                    </div>
+
+                    <dl class="datos od-datos">
+                        <div><dt>Publicada</dt><dd>{% if mias %}{{ o.fecha_creacion|date:"j M Y" }}{% else %}Hace {{ o.fecha_creacion|timesince }}{% endif %}</dd></div>
+                        <div><dt>Cierra</dt><dd>{{ o.fecha_cierre|date:"j M Y" }}</dd></div>
+                        {% if mias %}<div><dt>Postulaciones recibidas</dt><dd>{{ o.n_post }}</dd></div>{% endif %}
+                        <div><dt>Ubicación</dt><dd>{{ o.empresa.ciudad }}, {{ o.empresa.departamento }}</dd></div>
+                        <div class="completo"><dt>Dirección del puesto</dt><dd>{{ o.direccion }}</dd></div>
+                    </dl>
+
+                    <div class="od-bloque">
+                        <h3>Descripción</h3>
+                        <p>{{ o.descripcion|linebreaksbr }}</p>
+                    </div>
+                    <div class="od-bloque">
+                        <h3>Requisitos</h3>
+                        <p>{{ o.requisitos|linebreaksbr }}</p>
+                    </div>
+
+                    {% if mias %}
+                    <div class="od-acc">
+                        <button type="button" class="btn btn-primary" data-editar
+                                data-url="{% url 'empresa_oferta_editar' o.pk %}"
+                                data-nombre="{{ o.nombre }}"
+                                data-descripcion="{{ o.descripcion }}"
+                                data-requisitos="{{ o.requisitos }}"
+                                data-jornada="{{ o.jornada }}"
+                                data-tiempo="{{ o.tiempo_horas|default_if_none:'' }}"
+                                data-contrato="{{ o.tipo_contrato }}"
+                                data-salario="{{ o.salario }}"
+                                data-direccion="{{ o.direccion }}"
+                                data-cierre="{{ o.fecha_cierre|date:'Y-m-d' }}">Editar oferta</button>
+                        <form method="post" action="{% url 'empresa_oferta_estado' o.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}#of-{{ o.pk }}">
+                            <button type="submit" class="btn btn-outline">{% if o.activa %}Cerrar oferta{% else %}Reabrir oferta{% endif %}</button>
+                        </form>
+                        <button type="button" class="btn btn-outline btn-aviso" data-eliminar
+                                data-url="{% url 'empresa_oferta_eliminar' o.pk %}" data-nombre="{{ o.nombre }}"
+                                data-postulaciones="{{ o.n_post }}">Eliminar oferta</button>
+                    </div>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </section>
+
+        </div>
+
+        {% if pagina.paginator.num_pages > 1 %}
+        <div class="pag-ofertas">
+            {% if pagina.has_previous %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+            <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+            {% if pagina.has_next %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+{# Publicar / editar oferta #}
+{% if puede_publicar %}
+<dialog id="modal-oferta" class="modal modal-oferta" data-abrir="{% if abrir_modal %}1{% endif %}">
+    <form method="post" id="form-oferta" action="{{ form_action }}">
+        {% csrf_token %}
+        <h2 id="oferta-titulo">{{ titulo_modal }}</h2>
+        <p>Los aspirantes verán la oferta apenas la guardes, hasta su fecha de cierre.</p>
+
+        {% if form.errors %}
+            <div class="msg error" role="alert" style="margin: 0 0 6px">Revisa los campos marcados e inténtalo de nuevo.</div>
+        {% endif %}
+
+        <div class="grid-form">
+            {% for campo in form %}
+            <div class="campo{% if campo.name in form.completos %} completo{% endif %}{% if campo.errors %} con-error{% endif %}" id="campo-{{ campo.name }}"{% if campo.name == 'tiempo_horas' and form.jornada_actual != 'horas' %} hidden{% endif %}>
+                <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo }}
+                {% if campo.help_text %}<span class="ayuda">{{ campo.help_text }}</span>{% endif %}
+                {% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" id="oferta-cancelar">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar oferta</button>
+        </div>
+    </form>
+</dialog>
+{% endif %}
+
+<dialog id="modal-eliminar" class="modal">
+    <form method="post" id="form-eliminar">
+        {% csrf_token %}
+        <h2 id="eliminar-titulo"></h2>
+        <p id="eliminar-texto"></p>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" id="eliminar-cancelar">Cancelar</button>
+            <button type="submit" class="btn btn-peligro">Sí, eliminar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block js %}
+<script>
+    var modalEliminar = document.getElementById('modal-eliminar');
+    var formEliminar = document.getElementById('form-eliminar');
+    var modalOferta = document.getElementById('modal-oferta');
+    var formOferta = document.getElementById('form-oferta');
+    var vistaTarjetas = document.getElementById('vista-tarjetas');
+    var vistaMaestro = document.getElementById('vista-maestro');
+    var panelDetalle = document.getElementById('detalle-oferta');
+    var tarjetas = document.querySelectorAll('.card-oferta');
+    var items = document.querySelectorAll('.item-oferta');
+    var detalles = document.querySelectorAll('.oferta-det');
+    var actual = '';
+
+    function pl(n, uno, varios) { return n + ' ' + (Number(n) === 1 ? uno : varios); }
+
+    /* Los filtros de lista se aplican al cambiarlos */
+    document.querySelectorAll('[data-autoenvio]').forEach(function (s) {
+        s.addEventListener('change', function () { s.form.submit(); });
+    });
+
+    /* Sin selección se ven las tarjetas; al elegir una, lista a la izquierda y detalle a la derecha */
+    function esMovil() { return window.matchMedia('(max-width: 960px)').matches; }
+
+    function seleccionar(id, desplazar) {
+        var veniaDeTarjetas = vistaMaestro.hidden;
+        actual = id;
+        vistaTarjetas.hidden = true;
+        vistaMaestro.hidden = false;
+        items.forEach(function (i) {
+            var activa = i.dataset.detalle === id;
+            i.classList.toggle('activa', activa);
+            i.setAttribute('aria-current', activa ? 'true' : 'false');
+        });
+        detalles.forEach(function (d) { d.hidden = d.id !== id; });
+        history.replaceState(null, '', '#' + id);
+
+        if (desplazar) {
+            var destino = esMovil() ? panelDetalle : (veniaDeTarjetas ? vistaMaestro : null);
+            if (destino) destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    function deseleccionar() {
+        if (vistaMaestro.hidden) return;
+        var previa = actual;
+        actual = '';
+        items.forEach(function (i) { i.classList.remove('activa'); i.setAttribute('aria-current', 'false'); });
+        detalles.forEach(function (d) { d.hidden = true; });
+        vistaMaestro.hidden = true;
+        vistaTarjetas.hidden = false;
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        var boton = document.querySelector('.card-oferta[data-detalle="' + previa + '"] button');
+        if (boton) boton.focus();
+    }
+
+    tarjetas.forEach(function (t) {
+        t.addEventListener('click', function () { seleccionar(t.dataset.detalle, true); });
+    });
+
+    items.forEach(function (i) {
+        i.addEventListener('click', function () {
+            if (i.classList.contains('activa')) deseleccionar();
+            else seleccionar(i.dataset.detalle, true);
+        });
+    });
+
+    document.querySelectorAll('[data-deseleccionar]').forEach(function (b) {
+        b.addEventListener('click', deseleccionar);
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !document.querySelector('dialog[open]')) deseleccionar();
+    });
+
+    /* Si la dirección trae una oferta (por ejemplo al recargar), se abre seleccionada */
+    var inicial = window.location.hash.slice(1);
+    if (inicial && document.querySelector('.item-oferta[data-detalle="' + inicial + '"]')) {
+        seleccionar(inicial, false);
+    }
+
+    /* Publicar y editar: un solo formulario en una ventana */
+    if (modalOferta) {
+        var campoHoras = document.getElementById('campo-tiempo_horas');
+        var selJornada = document.getElementById('id_jornada');
+
+        /* Las horas solo se piden cuando la jornada es por horas */
+        function ajustarHoras() { campoHoras.hidden = selJornada.value !== 'horas'; }
+        selJornada.addEventListener('change', ajustarHoras);
+
+        function limpiarFormulario() {
+            formOferta.querySelectorAll('.con-error').forEach(function (c) { c.classList.remove('con-error'); });
+            formOferta.querySelectorAll('.error').forEach(function (e) { e.remove(); });
+            formOferta.querySelectorAll('.msg.error').forEach(function (e) { e.remove(); });
+            Array.prototype.forEach.call(formOferta.elements, function (el) {
+                if (el.name === 'csrfmiddlewaretoken' || el.type === 'button' || el.type === 'submit') return;
+                if (el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = '';
+            });
+        }
+
+        function poner(id, valor) { document.getElementById(id).value = valor || ''; }
+
+        document.querySelectorAll('[data-nueva]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                limpiarFormulario();
+                formOferta.action = '{% url "empresa_oferta_crear" %}';
+                document.getElementById('oferta-titulo').textContent = 'Publicar oferta';
+                ajustarHoras();
+                modalOferta.showModal();
+            });
+        });
+
+        document.querySelectorAll('[data-editar]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var d = b.dataset;
+                limpiarFormulario();
+                formOferta.action = d.url;
+                document.getElementById('oferta-titulo').textContent = 'Editar oferta';
+                poner('id_nombre', d.nombre);
+                poner('id_descripcion', d.descripcion);
+                poner('id_requisitos', d.requisitos);
+                poner('id_jornada', d.jornada);
+                poner('id_tiempo_horas', d.tiempo);
+                poner('id_tipo_contrato', d.contrato);
+                poner('id_salario', d.salario);
+                poner('id_direccion', d.direccion);
+                poner('id_fecha_cierre', d.cierre);
+                ajustarHoras();
+                modalOferta.showModal();
+            });
+        });
+
+        document.getElementById('oferta-cancelar').addEventListener('click', function () { modalOferta.close(); });
+        modalOferta.addEventListener('click', function (e) { if (e.target === modalOferta) modalOferta.close(); });
+        if (modalOferta.dataset.abrir) { ajustarHoras(); modalOferta.showModal(); }
+    }
+
+    /* Confirmación para eliminar una oferta */
+    document.querySelectorAll('[data-eliminar]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            formEliminar.action = btn.dataset.url;
+            document.getElementById('eliminar-titulo').textContent = '¿Eliminar la oferta "' + btn.dataset.nombre + '"?';
+            document.getElementById('eliminar-texto').textContent =
+                'Se eliminará de forma permanente junto con sus ' +
+                pl(btn.dataset.postulaciones, 'postulación', 'postulaciones') +
+                '. Si solo quieres dejar de recibir postulantes, usa "Cerrar oferta". Esta acción no se puede deshacer.';
+            modalEliminar.showModal();
+        });
+    });
+
+    document.getElementById('eliminar-cancelar').addEventListener('click', function () { modalEliminar.close(); });
+    modalEliminar.addEventListener('click', function (e) { if (e.target === modalEliminar) modalEliminar.close(); });
+</script>
+{% endblock %}

@@ -59,13 +59,15 @@
         <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
     {% endfor %}
 
-    {% if not puede_responder %}
-        <div class="msg">Las solicitudes de vinculación las gestiona el representante principal de la empresa.</div>
+    {% if not puede_editar %}
+        <div class="msg">Solo el representante principal puede modificar los datos de la empresa y responder solicitudes. Puedes consultar esta información en modo de solo lectura.</div>
     {% endif %}
 
     <div class="ge-cuerpo{% if not puede_responder and not representantes %} solo{% endif %}">
 
-        <form method="post" class="panel ge-form" id="form-empresa" data-errores="{{ form.errors|yesno:'true,false' }}">
+        <form method="post" class="panel ge-form" id="form-empresa"
+              data-editable="{{ puede_editar|yesno:'true,false' }}"
+              data-errores="{{ form.errors|yesno:'true,false' }}">
             {% csrf_token %}
             <div class="panel-cab">
                 <div><h2>Datos de la empresa</h2><p>Información visible para los aspirantes</p></div>
@@ -95,9 +97,13 @@
             </div>
 
             <div class="ge-acc">
-                <span class="ge-estado" id="ge-estado">Sin cambios</span>
-                <button type="button" class="btn btn-outline" id="btn-descartar" hidden>Descartar</button>
-                <button type="submit" class="btn btn-primary" id="btn-guardar">Guardar cambios</button>
+                {% if puede_editar %}
+                    <span class="ge-estado" id="ge-estado">Sin cambios</span>
+                    <button type="button" class="btn btn-outline" id="btn-descartar" hidden>Descartar</button>
+                    <button type="submit" class="btn btn-primary" id="btn-guardar">Guardar cambios</button>
+                {% else %}
+                    <span class="ge-estado">Solo lectura</span>
+                {% endif %}
             </div>
         </form>
 
@@ -208,7 +214,7 @@
 
     /* Formulario de la empresa: avisa de los cambios y permite descartarlos */
     var form = document.getElementById('form-empresa');
-    if (form) {
+    if (form && form.dataset.editable === 'true') {
         var guardar = document.getElementById('btn-guardar');
         var descartar = document.getElementById('btn-descartar');
         var estado = document.getElementById('ge-estado');

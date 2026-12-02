@@ -1,0 +1,126 @@
+{% extends 'usuarios/empresa/base_empresa.html' %}
+{% load static %}
+
+{% block titulo %}Mi perfil{% endblock %}
+{% block banda_titulo %}Mi perfil{% endblock %}
+{% block banda_texto %}Consulta y actualiza tus datos como representante de la empresa.{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'usuarios/perfil.css' %}">{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+    <div class="perfil-form{% if form.errors %} editando{% endif %}" id="perfil-raiz" data-editando="{{ form.errors|yesno:'true,false' }}">
+
+        <section class="perfil-card">
+            <div class="perfil-avatar">{{ user.primer_nombre|slice:":1" }}{{ user.primer_apellido|slice:":1" }}</div>
+            <div class="perfil-id">
+                <h2>{{ user.get_full_name }}</h2>
+                <div class="chips-perfil">
+                    <span class="chip rol">{{ user.rol.tipo_rol }}</span>
+                    {% if user.is_active %}<span class="chip on">Activo</span>{% else %}<span class="chip off">Inactivo</span>{% endif %}
+                    {% if vinculo %}<span class="chip on">{{ vinculo.empresa.nombre_comercial }}</span>{% else %}<span class="chip off">Sin empresa</span>{% endif %}
+                    {% if es_principal %}<span class="chip rol">Representante principal</span>{% endif %}
+                </div>
+                <p class="perfil-doc">{{ user.get_tipo_documento_display }} {{ user.numero_documento }}</p>
+            </div>
+
+            <div class="perfil-acc acc-ver">
+                <button type="button" class="btn btn-primary" id="btn-editar">Editar perfil</button>
+                <button type="button" class="btn btn-outline" id="btn-eliminar">Eliminar cuenta</button>
+            </div>
+            <div class="perfil-acc acc-edit">
+                <button type="button" class="btn btn-outline" id="btn-cancelar">Cancelar</button>
+                <button type="submit" form="form-perfil" class="btn btn-primary">Guardar cambios</button>
+            </div>
+        </section>
+
+        {% for m in messages %}
+            <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+        {% endfor %}
+
+        <div class="perfil-cuerpo">
+
+            <form method="post" id="form-perfil" class="panel">
+                {% csrf_token %}
+                <div class="panel-cab">
+                    <div><h2>Datos personales</h2><p>Puedes editarlos con el botón Editar perfil</p></div>
+                </div>
+                {% if form.errors %}
+                    <div class="msg error" role="alert" style="margin: 0 24px 6px">Revisa los campos marcados e inténtalo de nuevo.</div>
+                {% endif %}
+                <div class="campos">
+                    {% for campo in form %}
+                    <div class="campo{% if campo.name == 'email' or campo.name == 'direccion' %} completo{% endif %}{% if campo.errors %} con-error{% endif %}">
+                        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                        {{ campo }}
+                        {% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </form>
+
+            <div class="col">
+                <section class="panel">
+                    <div class="panel-cab">
+                        <div><h2>Mi empresa</h2><p>Empresa a la que estás vinculado</p></div>
+                    </div>
+                    {% if vinculo %}
+                    <div class="dato"><span>Empresa</span><b>{{ vinculo.empresa.nombre_comercial }}</b></div>
+                    <div class="dato"><span>NIT</span><b>{{ vinculo.empresa.nit }}</b></div>
+                    <div class="dato"><span>Mi cargo</span><b>{{ vinculo.cargo }}</b></div>
+                    <div class="dato"><span>Tipo de representante</span><b>{% if es_principal %}Principal{% else %}Representante{% endif %}</b></div>
+                    <a href="{% url 'empresa_gestion' %}" class="btn btn-outline accion">Gestión de la empresa</a>
+                    {% else %}
+                    <p class="vacio">Tu cuenta no está vinculada a una empresa activa. Contacta a un administrador.</p>
+                    {% endif %}
+                </section>
+
+                <section class="panel">
+                    <div class="panel-cab">
+                        <div><h2>Datos de la cuenta</h2><p>No se pueden modificar</p></div>
+                    </div>
+                    <div class="dato"><span>Rol</span><b>{{ user.rol.tipo_rol }}</b></div>
+                    <div class="dato"><span>Tipo de documento</span><b>{{ user.get_tipo_documento_display }}</b></div>
+                    <div class="dato"><span>Número de documento</span><b>{{ user.numero_documento }}</b></div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+<dialog id="modal-eliminar" class="modal">
+    <form method="post" action="{% url 'empresa_eliminar_cuenta' %}">
+        {% csrf_token %}
+        <h2>¿Eliminar tu cuenta?</h2>
+        {% if es_unico %}
+            <p>Eres el único representante de {{ vinculo.empresa.nombre_comercial }}. Vincula primero a otra persona o pide a un administrador que elimine la empresa; después podrás borrar tu cuenta.</p>
+        {% else %}
+            <p>Se eliminarán tu cuenta y tu vínculo con la empresa de forma permanente. No podrás recuperarlos.</p>
+        {% endif %}
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" id="btn-cerrar-modal">{% if es_unico %}Entendido{% else %}Cancelar{% endif %}</button>
+            {% if not es_unico %}<button type="submit" class="btn btn-peligro">Sí, eliminar</button>{% endif %}
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block js %}
+<script>
+    var raiz = document.getElementById('perfil-raiz');
+    var form = document.getElementById('form-perfil');
+    var modal = document.getElementById('modal-eliminar');
+
+    function modoEdicion(activo) {
+        raiz.classList.toggle('editando', activo);
+        form.querySelectorAll('.campo input').forEach(function (i) { i.readOnly = !activo; });
+        if (activo) form.querySelector('.campo input').focus();
+    }
+    document.getElementById('btn-editar').addEventListener('click', function () { modoEdicion(true); });
+    document.getElementById('btn-cancelar').addEventListener('click', function () { window.location.assign(window.location.pathname); });
+    modoEdicion(raiz.dataset.editando === 'true');
+
+    document.getElementById('btn-eliminar').addEventListener('click', function () { modal.showModal(); });
+    document.getElementById('btn-cerrar-modal').addEventListener('click', function () { modal.close(); });
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });
+</script>
+{% endblock %}

@@ -49,6 +49,11 @@ class SoloAspiranteMixin(UserPassesTestMixin):
         u = self.request.user
         return u.is_authenticated and u.rol.tipo_rol == 'Aspirante'
 
+    def handle_no_permission(self):
+        if self.request.user.is_authenticated:
+            return redirect(destino_por_rol(self.request.user))
+        return super().handle_no_permission()
+
 
 class InicioSesionView(LoginView):
     template_name = 'usuarios/inicio_sesion.html'
@@ -69,7 +74,8 @@ class RegistroView(FormView):
             messages.info(
                 self.request,
                 f'Tu solicitud para vincularte a «{form.solicitud_pendiente.empresa.nombre_comercial}» '
-                'fue enviada. Queda pendiente de aprobación por el representante principal.'
+                'fue enviada. Tu cuenta tendrá acceso al panel de empresa cuando el representante '
+                'principal la apruebe.'
             )
         else:
             messages.success(self.request, '¡Tu cuenta fue creada correctamente!')
@@ -699,6 +705,11 @@ class SoloRepresentanteMixin(UserPassesTestMixin):
         u = self.request.user
         return u.is_authenticated and u.rol.tipo_rol == 'Representante de empresa'
 
+    def handle_no_permission(self):
+        if self.request.user.is_authenticated:
+            return redirect(destino_por_rol(self.request.user))
+        return super().handle_no_permission()
+
 
 class EmpresaIndexView(SoloRepresentanteMixin, TemplateView):
     template_name = 'usuarios/empresa/index.html'
@@ -738,7 +749,8 @@ class EmpresaGestionView(SoloRepresentanteMixin, View):
         vinculo = vinculo_activo(request.user)
         if not vinculo:
             return {'empresa': None, 'form': None, 'solicitudes': [],
-                    'puede_responder': False, 'total_pendientes': 0}
+                    'puede_editar': False, 'puede_responder': False,
+                    'representantes': [], 'resumen': None, 'total_pendientes': 0}
 
         empresa = vinculo.empresa
         puede = es_representante_principal(request.user, empresa)
@@ -748,14 +760,20 @@ class EmpresaGestionView(SoloRepresentanteMixin, View):
                                .filter(empresa=empresa, estado=SolicitudVinculo.Estado.PENDIENTE)
                                .select_related('usuario')
                                .order_by('fecha_solicitud'))
-            return {
+
+        formulario = form if form is not None else EmpresaForm(instance=empresa)
+        if not puede:
+            for campo in formulario.fields.values():
+                campo.disabled = True
+
+        return {
             'empresa': empresa,
             'vinculo': vinculo,
-            'form': form if form is not None else EmpresaForm(instance=empresa),
+            'form': formulario,
+            'puede_editar': puede,
             'solicitudes': solicitudes,
             'puede_responder': puede,
             'total_pendientes': len(solicitudes),
-            # --- nuevo ---
             'representantes': empresa.representantes.filter(activo=True).select_related('usuario'),
             'resumen': {
                 'ofertas': empresa.ofertas.count(),
@@ -763,6 +781,7 @@ class EmpresaGestionView(SoloRepresentanteMixin, View):
                 'postulaciones': Postulacion.objects.filter(oferta__empresa=empresa).count(),
             },
         }
+
     def get(self, request):
         return render(request, self.template_name, self._contexto(request))
 
@@ -771,12 +790,68 @@ class EmpresaGestionView(SoloRepresentanteMixin, View):
         if not vinculo:
             messages.error(request, 'Tu cuenta no está vinculada a una empresa activa.')
             return redirect('empresa_index')
+        if not es_representante_principal(request.user, vinculo.empresa):
+            messages.error(request, 'Solo el representante principal puede modificar los datos de la empresa.')
+            return redirect('empresa_gestion')
+
         form = EmpresaForm(request.POST, instance=vinculo.empresa)
         if form.is_valid():
             form.save()
             messages.success(request, 'Los datos de la empresa se actualizaron correctamente.')
             return redirect('empresa_gestion')
         return render(request, self.template_name, self._contexto(request, form=form))
+
+
+class EmpresaPerfilView(SoloRepresentanteMixin, UpdateView):
+    form_class = PerfilForm
+    template_name = 'usuarios/empresa/perfil.html'
+    success_url = reverse_lazy('empresa_perfil')
+
+    def get_object(self, queryset=None):
+        return self.request.user
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        vinculo = vinculo_activo(self.request.user)
+        ctx['vinculo'] = vinculo
+        ctx['es_principal'] = bool(
+            vinculo and es_representante_principal(self.request.user, vinculo.empresa)
+        )
+        ctx['es_unico'] = bool(
+            vinculo and vinculo.empresa.representantes.filter(activo=True).count() == 1
+        )
+        return ctx
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Cambios guardados correctamente.')
+        return super().form_valid(form)
+
+
+class EmpresaEliminarCuentaView(SoloRepresentanteMixin, View):
+    def post(self, request):
+        usuario = request.user
+        vinculo = vinculo_activo(usuario)
+
+        with transaction.atomic():
+            if vinculo:
+                Empresa.objects.select_for_update().get(pk=vinculo.empresa_id)
+                representantes_activos = vinculo.empresa.representantes.filter(activo=True).count()
+                if representantes_activos <= 1:
+                    messages.error(
+                        request,
+                        f'Eres el único representante de {vinculo.empresa.nombre_comercial}. '
+                        'Vincula primero a otra persona antes de eliminar tu cuenta.'
+                    )
+                    return redirect('empresa_perfil')
+
+            hoja = HojaVida.objects.filter(usuario=usuario).first()
+            archivo = hoja.archivo if hoja else None
+            logout(request)
+            usuario.delete()
+            if archivo:
+                transaction.on_commit(lambda: archivo.delete(save=False))
+
+        return redirect('inicio')
 
 
 class SolicitudResponderView(SoloRepresentanteMixin, View):
