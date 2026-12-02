@@ -1,0 +1,122 @@
+{% extends 'usuarios/empresa/base_empresa.html' %}
+
+{% block titulo %}Inicio{% endblock %}
+{% block banda_titulo %}Hola, {{ user.primer_nombre }}{% endblock %}
+{% block banda_texto %}{% if empresa %}Resumen de {{ empresa.nombre_comercial }}: tus ofertas y las postulaciones que recibes.{% else %}Resumen de tu empresa en ObrasAIR.{% endif %}{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+
+    <section class="kpis">
+        <div class="kpi">
+            <div class="kpi-ico"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18"/></svg></div>
+            <div><b>{{ ofertas_activas }}</b><span>Ofertas activas</span></div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-ico"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 14l2 2 4-4"/></svg></div>
+            <div><b>{{ total_postulaciones }}</b><span>Postulaciones recibidas</span></div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <div><b>{{ por_revisar }}</b><span>Por revisar</span></div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></div>
+            <div><b>{{ contratados }}</b><span>Contratados</span></div>
+        </div>
+    </section>
+
+    {% for m in messages %}
+        <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+    {% endfor %}
+
+    {% if not empresa %}
+        <div class="msg">Tu cuenta aún no está vinculada a una empresa activa. Cuando lo esté, aquí verás sus ofertas y postulaciones.</div>
+    {% endif %}
+
+    {% if solicitudes_pendientes %}
+        <div class="msg">Tienes {{ solicitudes_pendientes }} solicitud{{ solicitudes_pendientes|pluralize }} de vinculación pendiente{{ solicitudes_pendientes|pluralize }}. <a href="{% url 'empresa_gestion' %}">Revisar solicitudes</a></div>
+    {% endif %}
+
+    <div class="cuerpo">
+
+        <div class="col">
+            <section class="panel">
+                <div class="panel-cab">
+                    <div><h2>Postulaciones recientes</h2><p>Aspirantes que se postularon a tus ofertas</p></div>
+                    <a href="#" class="ver">Ver todas</a>
+                </div>
+                {% for p in postulaciones_recientes %}
+                <div class="fila">
+                    <div class="av redondo">{{ p.usuario.primer_nombre|slice:":1" }}{{ p.usuario.primer_apellido|slice:":1" }}</div>
+                    <div class="info">
+                        <b>{{ p.usuario.primer_nombre }} {{ p.usuario.primer_apellido }}</b>
+                        <span>Se postuló a {{ p.oferta.nombre }}</span>
+                    </div>
+                    <div class="der">
+                        <span class="estado {% if p.estado == 'contratado' %}ok{% elif p.estado == 'rechazada' or p.estado == 'retirada' %}off{% else %}on{% endif %}">{{ p.get_estado_display }}</span>
+                        <span class="fecha-fila">{{ p.fecha_postulacion|date:"j M Y" }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="vacio">Aún no has recibido postulaciones.</p>
+                {% endfor %}
+            </section>
+
+            <section class="panel">
+                <div class="panel-cab">
+                    <div><h2>Mis ofertas</h2><p>Las más recientes de tu empresa</p></div>
+                    <a href="#" class="ver">Ver todas</a>
+                </div>
+                {% for o in mis_ofertas %}
+                <div class="fila">
+                    <div class="av">{{ o.nombre|slice:":2"|upper }}</div>
+                    <div class="info">
+                        <b>{{ o.nombre }}</b>
+                        <span>Cierra el {{ o.fecha_cierre|date:"j M Y" }}</span>
+                    </div>
+                    <div class="der">
+                        <b>{{ o.n_post }}</b>
+                        {% if o.activa %}<span class="estado on">Activa</span>{% else %}<span class="estado off">Inactiva</span>{% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <p class="vacio">Aún no has publicado ofertas.</p>
+                {% endfor %}
+            </section>
+        </div>
+
+        <div class="col">
+            <section class="panel">
+                <div class="panel-cab">
+                    <div><h2>Mi empresa</h2><p>Datos registrados</p></div>
+                </div>
+                {% if empresa %}
+                <div class="dato"><span>Nombre comercial</span><b>{{ empresa.nombre_comercial }}</b></div>
+                <div class="dato"><span>NIT</span><b>{{ empresa.nit }}</b></div>
+                <div class="dato"><span>Ubicación</span><b>{{ empresa.ciudad }}, {{ empresa.departamento }}</b></div>
+                <div class="dato"><span>Correo</span><b>{{ empresa.email }}</b></div>
+                <a href="{% url 'empresa_gestion' %}" class="btn btn-outline accion">Gestionar empresa</a>
+                {% else %}
+                <p class="vacio">Sin empresa vinculada.</p>
+                {% endif %}
+            </section>
+
+            <section class="panel barras">
+                <div class="panel-cab">
+                    <div><h2>Postulaciones por estado</h2><p>Distribución actual</p></div>
+                </div>
+                {% for e in por_estado %}
+                <div class="barra">
+                    <div class="barra-top"><span>{{ e.nombre }}</span><b>{{ e.total }}</b></div>
+                    <div class="pista"><i style="width: {{ e.pct }}%"></i></div>
+                </div>
+                {% empty %}
+                <p class="vacio">Cuando recibas postulaciones, verás aquí cómo avanzan.</p>
+                {% endfor %}
+            </section>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

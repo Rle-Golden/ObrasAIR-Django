@@ -1,0 +1,204 @@
+{% extends 'usuarios/admin/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Gestionar usuarios{% endblock %}
+{% block banda_titulo %}Gestionar usuarios{% endblock %}
+{% block banda_texto %}Activa o inactiva cuentas, cambia roles y genera reportes en PDF.{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'usuarios/gestion.css' %}">{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+
+    <section class="filtros">
+        <div class="filtros-cab">
+            <p class="resumen">
+                <b>{{ total }}</b>
+                usuario{{ total|pluralize }}{% if hay_filtros %} con estos filtros{% endif %}
+            </p>
+            <div class="filtros-acc">
+                <a href="{% url 'admin_usuarios' %}" class="btn btn-outline">Limpiar filtros</a>
+                <a href="{% url 'admin_usuarios_pdf' %}{% if qs %}?{{ qs }}{% endif %}" class="btn btn-primary btn-pdf" target="_blank" rel="noopener">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>
+                    Generar reporte PDF
+                </a>
+            </div>
+        </div>
+
+        <form class="filtros-form" id="form-filtros" method="get">
+            <div class="field">
+                <label for="q">Buscar</label>
+                <input id="q" name="q" type="search" value="{{ f.q }}" placeholder="Nombre, correo o documento">
+            </div>
+            <div class="field">
+                <label for="estado">Estado</label>
+                <select id="estado" name="estado" data-autoenvio>
+                    <option value="" {% if not f.estado %}selected{% endif %}>Todos</option>
+                    <option value="activos" {% if f.estado == 'activos' %}selected{% endif %}>Activos</option>
+                    <option value="inactivos" {% if f.estado == 'inactivos' %}selected{% endif %}>Inactivos</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="rol">Rol</label>
+                <select id="rol" name="rol" data-autoenvio>
+                    <option value="" {% if not f.rol %}selected{% endif %}>Todos</option>
+                    {% for valor, etiqueta in roles %}
+                    <option value="{{ valor }}" {% if f.rol == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="empresa">Empresa</label>
+                <select id="empresa" name="empresa" data-autoenvio>
+                    <option value="" {% if not f.empresa %}selected{% endif %}>Todas</option>
+                    {% for e in empresas %}
+                    <option value="{{ e.id }}" {% if f.empresa == e.id|stringformat:"s" %}selected{% endif %}>{{ e.nombre_comercial }} ({{ e.n_rep }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button class="btn btn-primary btn-buscar" type="submit">Buscar</button>
+        </form>
+    </section>
+
+    {% for m in messages %}
+        <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+    {% endfor %}
+
+    <section class="panel tabla-panel">
+        <div class="tabla-wrap">
+            <table class="tabla tabla-usuarios">
+                <thead>
+                    <tr>
+                        <th>Usuario</th><th>Documento</th><th>Rol</th><th>Empresa</th><th>Estado</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in pagina %}
+                    <tr>
+                        <td>
+                            <div class="celda-emp">
+                                <div class="av redondo">{{ u.primer_nombre|slice:":1" }}{{ u.primer_apellido|slice:":1" }}</div>
+                                <div class="info"><b>{{ u.get_full_name }}</b><span>{{ u.email }}</span></div>
+                            </div>
+                        </td>
+                        <td>{{ u.numero_documento }}<small>{{ u.get_tipo_documento_display }}</small></td>
+                        <td><span class="rol-tag rol-{{ u.rol.tipo_rol|slugify }}">{{ u.rol.tipo_rol }}</span></td>
+                        <td>
+                            {% for nombre in u.nombres_empresas %}{{ nombre }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="sin">Sin empresa</span>{% endfor %}
+                        </td>
+                        <td>{% if u.is_active %}<span class="estado on">Activo</span>{% else %}<span class="estado off">Inactivo</span>{% endif %}</td>
+                        <td>
+                            {% if u.pk == request.user.pk %}
+                            <div class="acciones"><span class="sin">Tu cuenta</span></div>
+                            {% else %}
+                            <div class="acciones">
+                                <button type="button" class="btn btn-outline btn-sm" data-cambiar-rol
+                                        data-url="{% url 'admin_usuario_rol' u.pk %}" data-nombre="{{ u.get_full_name }}"
+                                        data-actual="{{ u.rol.tipo_rol }}">Cambiar rol</button>
+                                {% if u.is_active %}
+                                <button type="button" class="btn btn-outline btn-sm btn-aviso" data-cambiar-estado
+                                        data-url="{% url 'admin_usuario_estado' u.pk %}" data-nombre="{{ u.get_full_name }}"
+                                        data-accion="inactivar">Inactivar</button>
+                                {% else %}
+                                <button type="button" class="btn btn-outline btn-sm" data-cambiar-estado
+                                        data-url="{% url 'admin_usuario_estado' u.pk %}" data-nombre="{{ u.get_full_name }}"
+                                        data-accion="activar">Activar</button>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="vacio-tabla">{% if hay_filtros %}No hay usuarios que coincidan con los filtros. Prueba con otros o límpialos.{% else %}Aún no hay usuarios registrados.{% endif %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagina.paginator.num_pages > 1 %}
+        <div class="paginacion">
+            {% if pagina.has_previous %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+            <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+            {% if pagina.has_next %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+        </div>
+        {% endif %}
+    </section>
+</div>
+
+<dialog id="modal-rol" class="modal">
+    <form method="post" id="form-rol">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <h2 id="rol-titulo"></h2>
+        <p>Elige el nuevo rol. Los permisos de la cuenta cambian de inmediato.</p>
+        <div class="campo-modal">
+            <label for="rol-nuevo">Rol</label>
+            <select id="rol-nuevo" name="rol">
+                {% for valor, etiqueta in roles %}
+                <option value="{{ valor }}">{{ etiqueta }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" id="rol-cancelar">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar rol</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="modal-estado" class="modal">
+    <form method="post" id="form-estado">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <h2 id="estado-titulo"></h2>
+        <p id="estado-texto"></p>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" id="estado-cancelar">Cancelar</button>
+            <button type="submit" class="btn" id="estado-confirmar"></button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block js %}
+<script>
+    var modalRol = document.getElementById('modal-rol');
+    var formRol = document.getElementById('form-rol');
+    var modalEstado = document.getElementById('modal-estado');
+    var formEstado = document.getElementById('form-estado');
+    var confirmar = document.getElementById('estado-confirmar');
+
+    /* Los filtros de lista se aplican al cambiarlos */
+    document.querySelectorAll('[data-autoenvio]').forEach(function (s) {
+        s.addEventListener('change', function () { s.form.submit(); });
+    });
+
+    document.querySelectorAll('[data-cambiar-rol]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            formRol.action = btn.dataset.url;
+            document.getElementById('rol-titulo').textContent = 'Cambiar el rol de ' + btn.dataset.nombre;
+            document.getElementById('rol-nuevo').value = btn.dataset.actual;
+            modalRol.showModal();
+        });
+    });
+
+    document.querySelectorAll('[data-cambiar-estado]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var inactivar = btn.dataset.accion === 'inactivar';
+            formEstado.action = btn.dataset.url;
+            document.getElementById('estado-titulo').textContent = (inactivar ? '¿Inactivar a ' : '¿Activar a ') + btn.dataset.nombre + '?';
+            document.getElementById('estado-texto').textContent = inactivar
+                ? 'No podrá iniciar sesión mientras esté inactivo. Puedes activarlo de nuevo cuando quieras.'
+                : 'Podrá volver a iniciar sesión con su correo y su contraseña.';
+            confirmar.textContent = inactivar ? 'Sí, inactivar' : 'Sí, activar';
+            confirmar.className = 'btn ' + (inactivar ? 'btn-peligro' : 'btn-primary');
+            modalEstado.showModal();
+        });
+    });
+
+    document.getElementById('rol-cancelar').addEventListener('click', function () { modalRol.close(); });
+    document.getElementById('estado-cancelar').addEventListener('click', function () { modalEstado.close(); });
+    [modalRol, modalEstado].forEach(function (m) {
+        m.addEventListener('click', function (e) { if (e.target === m) m.close(); });
+    });
+</script>
+{% endblock %}

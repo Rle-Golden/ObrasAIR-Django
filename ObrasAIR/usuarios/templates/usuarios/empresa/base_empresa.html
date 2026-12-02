@@ -1,0 +1,58 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}Mi panel{% endblock %} | ObrasAIR</title>
+    <link rel="stylesheet" href="{% static 'usuarios/index_style.css' %}">
+    <link rel="stylesheet" href="{% static 'usuarios/admin.css' %}">
+    <link rel="stylesheet" href="{% static 'usuarios/empresa.css' %}">
+    {% block css %}{% endblock %}
+</head>
+<body>
+
+<nav>
+    <div class="wrap">
+        <a href="{% url 'empresa_index' %}" class="logo">
+            <img src="{% static 'usuarios/img/logo.png' %}" alt="" class="logo-img"><span>ObrasAIR</span>
+            <em class="insignia">Empresa</em>
+        </a>
+
+        {# Los enlaces con almohadilla son temporales: se cambian por su ruta cuando existan las demás páginas #}
+        <div class="nav-links">
+            <a href="{% url 'empresa_index' %}" class="{% if request.resolver_match.url_name == 'empresa_index' %}activo{% endif %}">Inicio</a>
+            <a href="#">Ofertas de empleo</a>
+            <a href="#">Postulaciones</a>
+            <a href="{% url 'empresa_gestion' %}" class="{% if request.resolver_match.url_name == 'empresa_gestion' %}activo{% endif %}">Gestión de la empresa{% if solicitudes_pendientes %}<span class="badge">{{ solicitudes_pendientes }}</span>{% endif %}</a>
+            <a href="#">Mi perfil</a>
+        </div>
+
+        <div class="nav-actions">
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost">Cerrar sesión</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<header class="banda">
+    <div class="wrap">
+        <div>
+            <h1>{% block banda_titulo %}{% endblock %}</h1>
+            <p>{% block banda_texto %}{% endblock %}</p>
+        </div>
+        <span class="fecha">{% now "l j \d\e F \d\e Y" %}</span>
+    </div>
+</header>
+
+{% block contenido %}{% endblock %}
+
+<footer class="pie-admin">
+    <div class="wrap"><p>&copy; 2026 ObrasAIR. Todos los derechos reservados.</p></div>
+</footer>
+
+{% block js %}{% endblock %}
+</body>
+</html>

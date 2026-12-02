@@ -1,0 +1,224 @@
+/* Panel del representante de empresa. Se apoya en index_style.css y admin.css (banda, indicadores, paneles, filas, barras). */
+
+/* Estados de una postulación */
+.estado.ok {
+	background: var(--navy);
+	color: var(--white);
+}
+
+.fecha-fila {
+	font-size: 12px;
+	color: var(--text-mid);
+}
+
+.der {
+	text-align: right;
+}
+
+/* Avisos */
+.msg {
+	margin-top: 20px;
+	padding: 13px 18px;
+	border-radius: 12px;
+	font-size: 14.5px;
+	font-weight: 500;
+	background: var(--blue-pale);
+	color: var(--navy-mid);
+}
+
+.msg.error {
+	background: #FEE2E2;
+	color: #B91C1C;
+}
+
+.dato {
+	display: flex;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 13px 24px;
+	border-top: 1px solid var(--border);
+}
+
+.dato span {
+	color: var(--text-mid);
+	font-size: 13.5px;
+	flex: none;
+}
+
+.dato b {
+	font-weight: 600;
+	font-size: 14.5px;
+	text-align: right;
+	word-break: break-word;
+}
+
+.nav-actions .btn-ghost {
+	background: #B4232F;
+	border-color: #B4232F;
+	color: var(--white);
+}
+
+.nav-actions .btn-ghost:hover {
+	background: #941B25;
+	border-color: #941B25;
+}
+
+/* Gestión de la empresa */
+.badge {
+	display: inline-grid;
+	place-items: center;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 6px;
+	margin-left: 6px;
+	border-radius: 99px;
+	background: var(--blue);
+	color: var(--white);
+	font: 700 11.5px 'Barlow', sans-serif;
+}
+
+.btn-sm {
+	padding: 7px 12px;
+	border-radius: 9px;
+	font-size: 13px;
+}
+
+.gestion-empresa {
+	display: grid;
+	grid-template-columns: 360px minmax(0, 1fr);
+	gap: 22px;
+	align-items: start;
+	padding: 24px 0 56px;
+}
+
+.gestion-empresa.solo {
+	grid-template-columns: minmax(0, 1fr);
+	max-width: 860px;
+	margin: 0 auto;
+}
+
+.contador {
+	flex: none;
+	min-width: 30px;
+	height: 30px;
+	display: grid;
+	place-items: center;
+	border-radius: 99px;
+	background: var(--blue-pale);
+	color: var(--blue-deep);
+	font-weight: 700;
+}
+
+.lista-solicitudes {
+	padding-bottom: 8px;
+}
+
+.solicitud {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	padding: 14px 20px;
+	border-top: 1px solid var(--border);
+}
+
+.solicitud .info {
+	flex: 1 1 120px;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.solicitud .info b {
+	font-size: 14.5px;
+}
+
+.solicitud .info span {
+	color: var(--text-mid);
+	font-size: 13px;
+}
+
+.solicitud .info small {
+	color: var(--text-mid);
+	font-size: 11.5px;
+}
+
+.respuesta {
+	display: flex;
+	gap: 8px;
+	width: 100%;
+	margin: 0;
+}
+
+.respuesta .btn {
+	flex: 1;
+}
+
+.empresa-form .grid-form {
+	padding: 10px 24px 4px;
+}
+
+.empresa-form .campo.completo {
+	grid-column: 1 / -1;
+}
+
+.empresa-acc {
+	padding: 12px 24px 22px;
+}
+
+/* Datos dentro del modal del solicitante */
+dialog.modal {
+	width: min(560px, 92vw);
+}
+
+.datos {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 28px;
+	padding: 0 0 8px;
+	margin: 0;
+}
+
+.datos > div {
+	padding: 12px 0;
+	border-top: 1px solid var(--border);
+}
+
+.datos .completo {
+	grid-column: 1 / -1;
+}
+
+.datos dt {
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--text-mid);
+	margin-bottom: 4px;
+}
+
+.datos dd {
+	font-size: 15px;
+	font-weight: 600;
+	margin: 0;
+	word-break: break-word;
+}
+
+@media (max-width: 960px) {
+	.gestion-empresa {
+		grid-template-columns: 1fr;
+	}
+
+	.datos {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media (max-width: 560px) {
+	.solicitud {
+		padding: 14px 16px;
+	}
+
+	.respuesta {
+		flex-wrap: wrap;
+	}
+}

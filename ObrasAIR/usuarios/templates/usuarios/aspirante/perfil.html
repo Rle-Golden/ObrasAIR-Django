@@ -1,0 +1,182 @@
+{% extends 'usuarios/aspirante/base_aspirante.html' %}
+{% load static %}
+
+{% block titulo %}Mi perfil{% endblock %}
+{% block banda_titulo %}Mi perfil{% endblock %}
+{% block banda_texto %}Mantén tus datos y tu hoja de vida al día para que las empresas te encuentren.{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'usuarios/perfil.css' %}">{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+    <div class="perfil-form{% if form.errors %} editando{% endif %}" id="perfil-raiz" data-editando="{{ form.errors|yesno:'true,false' }}">
+
+        <section class="perfil-card">
+            <div class="perfil-avatar">{{ user.primer_nombre|slice:":1" }}{{ user.primer_apellido|slice:":1" }}</div>
+            <div class="perfil-id">
+                <h2>{{ user.get_full_name }}</h2>
+                <div class="chips-perfil">
+                    <span class="chip rol">{{ user.rol.tipo_rol }}</span>
+                    {% if user.is_active %}<span class="chip on">Activo</span>{% else %}<span class="chip off">Inactivo</span>{% endif %}
+                    {% if hoja_vida %}<span class="chip on">Hoja de vida cargada</span>{% else %}<span class="chip off">Hoja de vida pendiente</span>{% endif %}
+                </div>
+                <p class="perfil-doc">{{ user.get_tipo_documento_display }} {{ user.numero_documento }}</p>
+            </div>
+
+            <div class="perfil-acc acc-ver">
+                <button type="button" class="btn btn-primary" id="btn-editar">Editar perfil</button>
+                <button type="button" class="btn btn-outline" id="btn-eliminar">Eliminar cuenta</button>
+            </div>
+            <div class="perfil-acc acc-edit">
+                <button type="button" class="btn btn-outline" id="btn-cancelar">Cancelar</button>
+                <button type="submit" form="form-perfil" class="btn btn-primary">Guardar cambios</button>
+            </div>
+        </section>
+
+        {% for m in messages %}
+            <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+        {% endfor %}
+
+        {% if not hoja_vida %}
+            <div class="msg">Tu perfil está incompleto: sube tu hoja de vida en PDF para que las empresas puedan revisar tus postulaciones.</div>
+        {% endif %}
+
+        <div class="perfil-cuerpo">
+
+            <form method="post" id="form-perfil" class="panel">
+                {% csrf_token %}
+                <div class="panel-cab">
+                    <div><h2>Datos personales</h2><p>Puedes editarlos con el botón Editar perfil</p></div>
+                </div>
+                {% if form.errors %}
+                    <div class="msg error" role="alert" style="margin: 0 24px 6px">Revisa los campos marcados e inténtalo de nuevo.</div>
+                {% endif %}
+                <div class="campos">
+                    {% for campo in form %}
+                    <div class="campo{% if campo.name == 'email' or campo.name == 'direccion' %} completo{% endif %}{% if campo.errors %} con-error{% endif %}">
+                        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                        {{ campo }}
+                        {% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </form>
+
+            <div class="col">
+                <section class="panel">
+                    <div class="panel-cab">
+                        <div><h2>Hoja de vida</h2><p>Un archivo PDF de hasta 5 MB</p></div>
+                    </div>
+                    <div class="hv">
+                        {% if hoja_vida %}
+                        <div class="hv-archivo">
+                            <div class="hv-ico"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg></div>
+                            <div class="info">
+                                <b>{{ hoja_vida.nombre_archivo }}</b>
+                                <span>Subida el {{ hoja_vida.fecha_subida|date:"j M Y" }}</span>
+                            </div>
+                        </div>
+                        <div class="hv-acc">
+                            <a href="{% url 'aspirante_hoja_vida_ver' %}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Ver archivo</a>
+                            <button type="button" class="btn btn-outline btn-sm btn-aviso" id="btn-hv-eliminar">Eliminar</button>
+                        </div>
+                        {% else %}
+                        <p class="hv-vacia">Aún no has subido tu hoja de vida. Las empresas la necesitan para revisar tus postulaciones.</p>
+                        {% endif %}
+
+                        <form method="post" enctype="multipart/form-data" action="{% url 'aspirante_hoja_vida_subir' %}" class="hv-form">
+                            {% csrf_token %}
+                            <label class="subir" for="archivo-hv">
+                                <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+                                <span id="subir-texto">{% if hoja_vida %}Reemplazar con otro PDF{% else %}Selecciona tu PDF{% endif %}</span>
+                                <input type="file" name="archivo" id="archivo-hv" accept="application/pdf,.pdf" required>
+                            </label>
+                            <span class="hv-error" id="hv-error" role="alert"></span>
+                            <button type="submit" class="btn btn-primary" id="btn-hv-subir" disabled>{% if hoja_vida %}Reemplazar hoja de vida{% else %}Subir hoja de vida{% endif %}</button>
+                        </form>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-cab">
+                        <div><h2>Datos de la cuenta</h2><p>No se pueden modificar</p></div>
+                    </div>
+                    <div class="dato"><span>Rol</span><b>{{ user.rol.tipo_rol }}</b></div>
+                    <div class="dato"><span>Tipo de documento</span><b>{{ user.get_tipo_documento_display }}</b></div>
+                    <div class="dato"><span>Número de documento</span><b>{{ user.numero_documento }}</b></div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+<dialog id="modal-eliminar" class="modal">
+    <form method="post" action="{% url 'aspirante_eliminar_cuenta' %}">
+        {% csrf_token %}
+        <h2>¿Eliminar tu cuenta?</h2>
+        <p>Se eliminarán tu cuenta, tu hoja de vida y tus postulaciones de forma permanente. No podrás recuperarlas.</p>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" data-cerrar="modal-eliminar">Cancelar</button>
+            <button type="submit" class="btn btn-peligro">Sí, eliminar</button>
+        </div>
+    </form>
+</dialog>
+
+{% if hoja_vida %}
+<dialog id="modal-hv" class="modal">
+    <form method="post" action="{% url 'aspirante_hoja_vida_eliminar' %}">
+        {% csrf_token %}
+        <h2>¿Eliminar tu hoja de vida?</h2>
+        <p>Las empresas dejarán de poder revisarla hasta que subas una nueva.</p>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" data-cerrar="modal-hv">Cancelar</button>
+            <button type="submit" class="btn btn-peligro">Sí, eliminar</button>
+        </div>
+    </form>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block js %}
+<script>
+    var raiz = document.getElementById('perfil-raiz');
+    var form = document.getElementById('form-perfil');
+
+    function modoEdicion(activo) {
+        raiz.classList.toggle('editando', activo);
+        form.querySelectorAll('.campo input').forEach(function (i) { i.readOnly = !activo; });
+        if (activo) form.querySelector('.campo input').focus();
+    }
+    document.getElementById('btn-editar').addEventListener('click', function () { modoEdicion(true); });
+    document.getElementById('btn-cancelar').addEventListener('click', function () { window.location.assign(window.location.pathname); });
+    modoEdicion(raiz.dataset.editando === 'true');
+
+    /* Ventanas de confirmación */
+    document.getElementById('btn-eliminar').addEventListener('click', function () { document.getElementById('modal-eliminar').showModal(); });
+    var btnHv = document.getElementById('btn-hv-eliminar');
+    if (btnHv) btnHv.addEventListener('click', function () { document.getElementById('modal-hv').showModal(); });
+    document.querySelectorAll('[data-cerrar]').forEach(function (b) {
+        b.addEventListener('click', function () { document.getElementById(b.dataset.cerrar).close(); });
+    });
+    document.querySelectorAll('dialog.modal').forEach(function (d) {
+        d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    });
+
+    /* Selección del PDF: valida tipo y tamaño antes de enviar */
+    var input = document.getElementById('archivo-hv');
+    var boton = document.getElementById('btn-hv-subir');
+    var texto = document.getElementById('subir-texto');
+    var error = document.getElementById('hv-error');
+    var textoInicial = texto.textContent;
+
+    input.addEventListener('change', function () {
+        var f = input.files[0];
+        error.textContent = '';
+        boton.disabled = true;
+        if (!f) { texto.textContent = textoInicial; return; }
+        if (!/\.pdf$/i.test(f.name)) { error.textContent = 'El archivo debe ser un PDF.'; input.value = ''; texto.textContent = textoInicial; return; }
+        if (f.size > 5 * 1024 * 1024) { error.textContent = 'El archivo supera los 5 MB.'; input.value = ''; texto.textContent = textoInicial; return; }
+        texto.textContent = f.name;
+        boton.disabled = false;
+    });
+</script>
+{% endblock %}

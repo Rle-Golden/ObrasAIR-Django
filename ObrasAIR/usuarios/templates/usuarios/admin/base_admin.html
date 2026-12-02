@@ -21,9 +21,9 @@
         {# Los enlaces con almohadilla son temporales: se cambian por su ruta cuando existan las demás páginas #}
         <div class="nav-links">
             <a href="{% url 'admin_index' %}" class="{% if request.resolver_match.url_name == 'admin_index' %}activo{% endif %}">Inicio</a>
-            <a href="#">Ofertas de empleo</a>
-            <a href="#">Gestionar usuarios</a>
-            <a href="#">Gestionar empresas</a>
+            <a href="{% url 'admin_ofertas' %}" class="{% if request.resolver_match.url_name == 'admin_ofertas' %}activo{% endif %}">Ofertas de empleo</a>
+            <a href="{% url 'admin_usuarios' %}" class="{% if request.resolver_match.url_name == 'admin_usuarios' %}activo{% endif %}">Gestionar usuarios</a>
+            <a href="{% url 'admin_empresas' %}" class="{% if request.resolver_match.url_name == 'admin_empresas' or request.resolver_match.url_name == 'admin_empresa_detalle' %}activo{% endif %}">Gestionar empresas</a>
             <a href="{% url 'admin_perfil' %}" class="{% if request.resolver_match.url_name == 'admin_perfil' %}activo{% endif %}">Mi perfil</a>
         </div>
 

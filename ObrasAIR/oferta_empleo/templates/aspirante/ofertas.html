@@ -1,0 +1,297 @@
+{% extends 'usuarios/aspirante/base_aspirante.html' %}
+{% load static %}
+
+{% block titulo %}Ofertas de empleo{% endblock %}
+{% block banda_titulo %}Ofertas de empleo{% endblock %}
+{% block banda_texto %}Encuentra tu próximo trabajo en construcción y postúlate en un clic.{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'usuarios/gestion.css' %}">{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+
+    <section class="filtros">
+        <div class="filtros-cab">
+            <p class="resumen">
+                <b>{{ total }}</b>
+                oferta{{ total|pluralize }} disponible{{ total|pluralize }}{% if hay_filtros %} con estos filtros{% endif %}
+            </p>
+            <div class="filtros-acc">
+                <a href="{% url 'aspirante_ofertas' %}" class="btn btn-outline">Limpiar filtros</a>
+            </div>
+        </div>
+
+        <form class="filtros-form filtros-ofertas" method="get">
+            <div class="field">
+                <label for="q">Buscar</label>
+                <input id="q" name="q" type="search" value="{{ f.q }}" placeholder="Oferta, empresa o ciudad">
+            </div>
+            <div class="field">
+                <label for="jornada">Jornada</label>
+                <select id="jornada" name="jornada" data-autoenvio>
+                    <option value="" {% if not f.jornada %}selected{% endif %}>Todas</option>
+                    {% for valor, etiqueta in jornadas %}
+                    <option value="{{ valor }}" {% if f.jornada == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="contrato">Contrato</label>
+                <select id="contrato" name="contrato" data-autoenvio>
+                    <option value="" {% if not f.contrato %}selected{% endif %}>Todos</option>
+                    {% for valor, etiqueta in contratos %}
+                    <option value="{{ valor }}" {% if f.contrato == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="salario">Salario mensual</label>
+                <select id="salario" name="salario" data-autoenvio>
+                    <option value="" {% if not f.salario %}selected{% endif %}>Cualquiera</option>
+                    <option value="bajo" {% if f.salario == 'bajo' %}selected{% endif %}>Hasta $1.500.000</option>
+                    <option value="medio" {% if f.salario == 'medio' %}selected{% endif %}>$1.500.000 a $3.000.000</option>
+                    <option value="alto" {% if f.salario == 'alto' %}selected{% endif %}>Más de $3.000.000</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="orden">Ordenar por</label>
+                <select id="orden" name="orden" data-autoenvio>
+                    <option value="" {% if not f.orden or f.orden == 'recientes' %}selected{% endif %}>Más recientes</option>
+                    <option value="salario" {% if f.orden == 'salario' %}selected{% endif %}>Mayor salario</option>
+                    <option value="cierre" {% if f.orden == 'cierre' %}selected{% endif %}>Cierran pronto</option>
+                </select>
+            </div>
+            <button class="btn btn-primary btn-buscar" type="submit">Buscar</button>
+        </form>
+    </section>
+
+    {% for m in messages %}
+        {% if 'sin_hoja_vida' not in m.tags %}<div class="msg {{ m.tags }}" role="status">{{ m }}</div>{% endif %}
+    {% endfor %}
+
+    <div class="zona-ofertas">
+
+        {# Sin selección: tarjetas, como en el index público #}
+        <div class="grid" id="vista-tarjetas">
+            {% for o in pagina %}
+            <article class="card card-oferta" data-detalle="of-{{ o.pk }}">
+                <div class="card-top">
+                    <div class="avatar">{{ o.empresa.nombre_comercial|slice:":2"|upper }}</div>
+                    <div>
+                        <div class="empresa">{{ o.empresa.nombre_comercial }}</div>
+                        <div class="lugar">{{ o.empresa.ciudad }}, {{ o.empresa.departamento }}</div>
+                    </div>
+                    {% if o.pk in ya_postuladas %}<span class="estado on">Postulado</span>{% endif %}
+                </div>
+                <h3>{{ o.nombre }}</h3>
+                <div class="salario">${{ o.salario|floatformat:"0g" }} <small>/ mes</small></div>
+                <div class="tags">
+                    <span class="tag">{{ o.get_jornada_display }}</span>
+                    <span class="tag">{{ o.get_tipo_contrato_display }}</span>
+                </div>
+                <p class="desc">{{ o.descripcion }}</p>
+                <p class="req"><b>Requisitos:</b> {{ o.requisitos }}</p>
+                <div class="card-foot">
+                    <div class="fechas">Publicada hace {{ o.fecha_creacion|timesince }}<br>Cierra el {{ o.fecha_cierre|date:"j M Y" }}</div>
+                    <button type="button" class="btn btn-primary">Ver detalle</button>
+                </div>
+            </article>
+            {% empty %}
+            <div class="panel vacio-grid">
+                <div class="od-vacio">
+                    <h2>{% if hay_filtros %}Sin resultados{% else %}No hay ofertas disponibles{% endif %}</h2>
+                    <p>{% if hay_filtros %}No hay ofertas que coincidan con los filtros. Prueba con otros o límpialos.{% else %}Vuelve pronto: las empresas publican ofertas nuevas cada día.{% endif %}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {# Con una oferta seleccionada: lista a la izquierda y detalle a la derecha #}
+        <div class="maestro" id="vista-maestro" hidden>
+
+            <section class="panel maestro-lista" aria-label="Lista de ofertas">
+                <div class="panel-cab">
+                    <div><h2>Ofertas</h2><p>Elige una para ver su detalle</p></div>
+                    <button type="button" class="ver" data-deseleccionar>Ver todas</button>
+                </div>
+                <div class="lista-ofertas">
+                    {% for o in pagina %}
+                    <button type="button" class="item-oferta" data-detalle="of-{{ o.pk }}">
+                        <span class="av">{{ o.empresa.nombre_comercial|slice:":2"|upper }}</span>
+                        <span class="io-info">
+                            <b>{{ o.nombre }}</b>
+                            <span>{{ o.empresa.nombre_comercial }} · {{ o.empresa.ciudad }}</span>
+                            <span class="io-sal">${{ o.salario|floatformat:"0g" }}</span>
+                        </span>
+                        {% if o.pk in ya_postuladas %}<span class="estado on">Postulado</span>{% endif %}
+                    </button>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="panel maestro-detalle" id="detalle-oferta" aria-live="polite">
+                {% for o in pagina %}
+                <article class="oferta-det" id="of-{{ o.pk }}" hidden>
+                    <header class="od-cab">
+                        <span class="av">{{ o.empresa.nombre_comercial|slice:":2"|upper }}</span>
+                        <div class="od-tit">
+                            <h2>{{ o.nombre }}</h2>
+                            <p class="od-emp">{{ o.empresa.nombre_comercial }} · {{ o.empresa.ciudad }}, {{ o.empresa.departamento }}</p>
+                        </div>
+                        {% if o.pk in ya_postuladas %}<span class="estado on">Postulado</span>{% endif %}
+                        <button type="button" class="od-cerrar" data-deseleccionar aria-label="Cerrar detalle">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
+                    </header>
+
+                    <div class="od-salario">${{ o.salario|floatformat:"0g" }} <small>/ mes</small></div>
+                    <div class="tags">
+                        <span class="tag">{{ o.get_jornada_display }}</span>
+                        {% if o.tiempo_horas %}<span class="tag">{{ o.tiempo_horas }} horas</span>{% endif %}
+                        <span class="tag hot">{{ o.get_tipo_contrato_display }}</span>
+                    </div>
+
+                    <dl class="datos od-datos">
+                        <div><dt>Publicada</dt><dd>Hace {{ o.fecha_creacion|timesince }}</dd></div>
+                        <div><dt>Cierra</dt><dd>{{ o.fecha_cierre|date:"j M Y" }}</dd></div>
+                        <div><dt>Empresa</dt><dd>{{ o.empresa.nombre_comercial }}</dd></div>
+                        <div><dt>Ubicación</dt><dd>{{ o.empresa.ciudad }}, {{ o.empresa.departamento }}</dd></div>
+                        <div class="completo"><dt>Dirección del puesto</dt><dd>{{ o.direccion }}</dd></div>
+                    </dl>
+
+                    <div class="od-bloque">
+                        <h3>Descripción</h3>
+                        <p>{{ o.descripcion|linebreaksbr }}</p>
+                    </div>
+                    <div class="od-bloque">
+                        <h3>Requisitos</h3>
+                        <p>{{ o.requisitos|linebreaksbr }}</p>
+                    </div>
+
+                    <div class="od-acc">
+                        {% if o.pk in ya_postuladas %}
+                            <span class="ya-postulado">Ya te postulaste a esta oferta</span>
+                        {% else %}
+                            <form method="post" action="{% url 'postular' o.pk %}" data-postular{% if not tiene_hoja_vida %} data-sin-hv{% endif %}>
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}#of-{{ o.pk }}">
+                                <button type="submit" class="btn btn-primary">Postularme</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </section>
+
+        </div>
+
+        {% if pagina.paginator.num_pages > 1 %}
+        <div class="pag-ofertas">
+            {% if pagina.has_previous %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+            <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+            {% if pagina.has_next %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<dialog id="modal-hv" class="modal" data-abrir="{% for m in messages %}{% if 'sin_hoja_vida' in m.tags %}1{% endif %}{% endfor %}">
+    <h2>Primero sube tu hoja de vida</h2>
+    <p>Para postularte a una oferta necesitas tener tu hoja de vida cargada. Súbela desde tu perfil y luego vuelve a postularte.</p>
+    <div class="modal-acc">
+        <button type="button" class="btn btn-outline" id="hv-cerrar">Ahora no</button>
+        <a href="{% url 'aspirante_perfil' %}" class="btn btn-primary">Ir a mi perfil</a>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block js %}
+<script>
+    var vistaTarjetas = document.getElementById('vista-tarjetas');
+    var vistaMaestro = document.getElementById('vista-maestro');
+    var panelDetalle = document.getElementById('detalle-oferta');
+    var tarjetas = document.querySelectorAll('.card-oferta');
+    var items = document.querySelectorAll('.item-oferta');
+    var detalles = document.querySelectorAll('.oferta-det');
+    var actual = '';
+
+    /* Los filtros de lista se aplican al cambiarlos */
+    document.querySelectorAll('[data-autoenvio]').forEach(function (s) {
+        s.addEventListener('change', function () { s.form.submit(); });
+    });
+
+    /* Sin selección se ven las tarjetas; al elegir una, lista a la izquierda y detalle a la derecha */
+    function esMovil() { return window.matchMedia('(max-width: 960px)').matches; }
+
+    function seleccionar(id, desplazar) {
+        var veniaDeTarjetas = vistaMaestro.hidden;
+        actual = id;
+        vistaTarjetas.hidden = true;
+        vistaMaestro.hidden = false;
+        items.forEach(function (i) {
+            var activa = i.dataset.detalle === id;
+            i.classList.toggle('activa', activa);
+            i.setAttribute('aria-current', activa ? 'true' : 'false');
+        });
+        detalles.forEach(function (d) { d.hidden = d.id !== id; });
+        history.replaceState(null, '', '#' + id);
+
+        if (desplazar) {
+            var destino = esMovil() ? panelDetalle : (veniaDeTarjetas ? vistaMaestro : null);
+            if (destino) destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    function deseleccionar() {
+        if (vistaMaestro.hidden) return;
+        var previa = actual;
+        actual = '';
+        items.forEach(function (i) { i.classList.remove('activa'); i.setAttribute('aria-current', 'false'); });
+        detalles.forEach(function (d) { d.hidden = true; });
+        vistaMaestro.hidden = true;
+        vistaTarjetas.hidden = false;
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        var boton = document.querySelector('.card-oferta[data-detalle="' + previa + '"] button');
+        if (boton) boton.focus();
+    }
+
+    tarjetas.forEach(function (t) {
+        t.addEventListener('click', function () { seleccionar(t.dataset.detalle, true); });
+    });
+
+    items.forEach(function (i) {
+        i.addEventListener('click', function () {
+            if (i.classList.contains('activa')) deseleccionar();
+            else seleccionar(i.dataset.detalle, true);
+        });
+    });
+
+    document.querySelectorAll('[data-deseleccionar]').forEach(function (b) {
+        b.addEventListener('click', deseleccionar);
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !document.querySelector('dialog[open]')) deseleccionar();
+    });
+
+    /* Sin hoja de vida no se puede postular: se avisa en un modal que lleva al perfil */
+    var modalHv = document.getElementById('modal-hv');
+    document.querySelectorAll('[data-postular]').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            if (f.hasAttribute('data-sin-hv')) {
+                e.preventDefault();
+                modalHv.showModal();
+            }
+        });
+    });
+    document.getElementById('hv-cerrar').addEventListener('click', function () { modalHv.close(); });
+    modalHv.addEventListener('click', function (e) { if (e.target === modalHv) modalHv.close(); });
+
+    /* Si la dirección trae una oferta (al recargar o al volver de postularse), se abre seleccionada */
+    var inicial = window.location.hash.slice(1);
+    if (inicial && document.querySelector('.item-oferta[data-detalle="' + inicial + '"]')) {
+        seleccionar(inicial, false);
+    }
+    if (modalHv.dataset.abrir) modalHv.showModal();
+</script>
+{% endblock %}

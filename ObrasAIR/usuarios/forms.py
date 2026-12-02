@@ -3,7 +3,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.validators import RegexValidator
 from django.db import transaction
 
-from oferta_empleo.models import Empresa, RepresentanteEmpresa
+from oferta_empleo.models import Empresa, RepresentanteEmpresa, SolicitudVinculo
 from .models import Rol, Usuario
 
 import re
@@ -51,7 +51,8 @@ class RegistroForm(forms.Form):
 
     # Datos de la empresa (obligatorios solo si el rol es empresa)
     nombre_comercial = forms.CharField(label='Nombre comercial', max_length=50, required=False)
-    nit = forms.CharField(label='NIT', required=False, validators=[NUMEROS], widget=forms.TextInput(attrs=NUM))
+    nit = forms.CharField(label='NIT de la empresa', required=False, validators=[NUMEROS],
+                          widget=forms.TextInput(attrs={**NUM, 'maxlength': 12}))
     razon_social = forms.CharField(label='Razón social', max_length=150, required=False)
     departamento = forms.ChoiceField(label='Departamento', required=False,
                                      choices=[('', 'Selecciona...')] + [(d, d) for d in DEPARTAMENTOS])
@@ -66,15 +67,21 @@ class RegistroForm(forms.Form):
     NOMBRES_PERSONALES = ['tipo_documento', 'numero_documento', 'primer_nombre', 'segundo_nombre',
                           'primer_apellido', 'segundo_apellido', 'email', 'telefono', 'direccion',
                           'password', 'confirmar_password']
-    NOMBRES_EMPRESA = ['nombre_comercial', 'nit', 'razon_social', 'departamento', 'ciudad',
-                       'email_empresa', 'telefono_empresa', 'direccion_empresa', 'cargo']
-    completos = {'direccion', 'razon_social', 'direccion_empresa', 'cargo'}
+    NOMBRES_EMPRESA_NUEVA = ['nombre_comercial', 'razon_social', 'departamento', 'ciudad',
+                             'email_empresa', 'telefono_empresa', 'direccion_empresa']
+    completos = {'direccion', 'razon_social', 'direccion_empresa'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.mostrar_empresa_nueva = False
+        self.empresa_encontrada = None
+        self.solicitud_pendiente = None
 
     def campos_personales(self):
         return [self[n] for n in self.NOMBRES_PERSONALES]
 
-    def campos_empresa(self):
-        return [self[n] for n in self.NOMBRES_EMPRESA]
+    def campos_empresa_nueva(self):
+        return [self[n] for n in self.NOMBRES_EMPRESA_NUEVA]
 
     def clean_email(self):
         email = self.cleaned_data['email'].lower()
@@ -100,17 +107,46 @@ class RegistroForm(forms.Form):
                     self.add_error('password', e)
 
         if d.get('rol') == 'Representante de empresa':
-            for nombre in self.NOMBRES_EMPRESA:
-                if nombre not in self.errors and not d.get(nombre):
-                    self.add_error(nombre, 'Este campo es obligatorio.')
-            if d.get('nit') and Empresa.objects.filter(nit=d['nit']).exists():
-                self.add_error('nit', 'Esta empresa ya está registrada.')
+            self._validar_empresa(d)
         return d
+
+    def _validar_empresa(self, d):
+        """Valida el NIT: si existe se pide vinculación; si no, se registra la empresa."""
+        if 'nit' in self.errors:
+            return  # El validador del campo ya explicó el problema.
+        nit = d.get('nit')
+        if not nit:
+            self.add_error('nit', 'Ingresa el NIT de la empresa.')
+            return
+        if not d.get('cargo'):
+            self.add_error('cargo', 'Indica tu cargo en la empresa.')
+
+        empresa = Empresa.objects.filter(nit=int(nit)).first()
+        if empresa:
+            self.empresa_encontrada = empresa
+            if not empresa.activa:
+                self.add_error('nit', 'Esta empresa está inactiva. Contacta a un administrador.')
+            return
+
+        self.mostrar_empresa_nueva = True
+        for nombre in self.NOMBRES_EMPRESA_NUEVA:
+            if nombre not in self.errors and not d.get(nombre):
+                self.add_error(nombre, 'Este campo es obligatorio para registrar la empresa.')
 
     @transaction.atomic
     def save(self):
         d = self.cleaned_data
-        rol, _ = Rol.objects.get_or_create(tipo_rol=d['rol'])
+        self.solicitud_pendiente = None
+
+        empresa_existente = None
+        if d['rol'] == 'Representante de empresa':
+            empresa_existente = Empresa.objects.filter(nit=int(d['nit'])).first()
+
+        # Quien pide vincularse a una empresa existente queda como Aspirante
+        # hasta que el representante principal apruebe la solicitud.
+        tipo_rol = 'Aspirante' if empresa_existente else d['rol']
+        rol, _ = Rol.objects.get_or_create(tipo_rol=tipo_rol)
+
         usuario = Usuario.objects.create_user(
             email=d['email'], password=d['password'], rol=rol,
             tipo_documento=d['tipo_documento'], numero_documento=int(d['numero_documento']),
@@ -119,13 +155,66 @@ class RegistroForm(forms.Form):
             telefono=int(d['telefono']), direccion=d['direccion'],
         )
         if d['rol'] == 'Representante de empresa':
-            empresa = Empresa.objects.create(
-                nit=int(d['nit']), nombre_comercial=d['nombre_comercial'], razon_social=d['razon_social'],
-                departamento=d['departamento'], ciudad=d['ciudad'], telefono=int(d['telefono_empresa']),
-                email=d['email_empresa'], direccion=d['direccion_empresa'],
-            )
-            RepresentanteEmpresa.objects.create(usuario=usuario, empresa=empresa, cargo=d['cargo'])
+            if empresa_existente:
+                self.solicitud_pendiente = SolicitudVinculo.objects.create(
+                    usuario=usuario, empresa=empresa_existente, cargo=d['cargo'])
+            else:
+                empresa, creada = Empresa.objects.get_or_create(
+                    nit=int(d['nit']),
+                    defaults={
+                        'nombre_comercial': d['nombre_comercial'],
+                        'razon_social': d['razon_social'],
+                        'departamento': d['departamento'],
+                        'ciudad': d['ciudad'],
+                        'telefono': int(d['telefono_empresa']),
+                        'email': d['email_empresa'],
+                        'direccion': d['direccion_empresa'],
+                    },
+                )
+                if creada:
+                    RepresentanteEmpresa.objects.create(
+                        usuario=usuario, empresa=empresa, cargo=d['cargo'], activo=True)
+                else:
+                    # Otro registro creó la empresa mientras tanto: se envía solicitud.
+                    rol_aspirante, _ = Rol.objects.get_or_create(tipo_rol='Aspirante')
+                    usuario.rol = rol_aspirante
+                    usuario.save(update_fields=['rol'])
+                    self.solicitud_pendiente = SolicitudVinculo.objects.create(
+                        usuario=usuario, empresa=empresa, cargo=d['cargo'])
         return usuario
+
+
+class EmpresaForm(forms.ModelForm):
+    """Datos de la empresa que puede editar su representante (el NIT no se toca)."""
+
+    departamento = forms.ChoiceField(
+        label='Departamento',
+        choices=[('', 'Selecciona...')] + [(d, d) for d in DEPARTAMENTOS],
+    )
+    completos = {'razon_social', 'direccion'}
+
+    class Meta:
+        model = Empresa
+        fields = ['nombre_comercial', 'razon_social', 'departamento', 'ciudad',
+                  'telefono', 'email', 'direccion']
+        labels = {
+            'nombre_comercial': 'Nombre comercial',
+            'razon_social': 'Razón social',
+            'departamento': 'Departamento',
+            'ciudad': 'Ciudad',
+            'telefono': 'Teléfono',
+            'email': 'Correo electrónico',
+            'direccion': 'Dirección',
+        }
+        widgets = {
+            'telefono': forms.TextInput(attrs={'inputmode': 'numeric', 'maxlength': 10}),
+        }
+
+    def clean_telefono(self):
+        telefono = self.cleaned_data['telefono']
+        if not re.fullmatch(r'3\d{9}', str(telefono)):
+            raise forms.ValidationError('Debe tener 10 dígitos y comenzar por 3.')
+        return telefono
 
 class PerfilForm(forms.ModelForm):
     class Meta:
@@ -149,3 +238,57 @@ class PerfilForm(forms.ModelForm):
         if not re.fullmatch(r'3\d{9}', str(telefono)):
             raise forms.ValidationError('Debe tener 10 dígitos y comenzar por 3.')
         return telefono
+
+class SolicitudVinculoForm(forms.Form):
+    """Un aspirante ya registrado pide vincularse a una empresa existente."""
+
+    nit = forms.CharField(label='NIT de la empresa', validators=[NUMEROS],
+                          widget=forms.TextInput(attrs={**NUM, 'maxlength': 12}))
+    cargo = forms.CharField(label='Tu cargo en la empresa', min_length=2, max_length=50,
+                            widget=forms.TextInput(attrs={'placeholder': 'Ej. Gerente de Talento Humano'}))
+
+    def __init__(self, *args, usuario=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.usuario = usuario
+        self.empresa = None
+
+    def clean_nit(self):
+        nit = self.cleaned_data['nit']
+        self.empresa = Empresa.objects.filter(nit=int(nit)).first()
+        if not self.empresa:
+            raise forms.ValidationError('No existe una empresa con este NIT.')
+        if not self.empresa.activa:
+            raise forms.ValidationError('Esta empresa está inactiva. Contacta a un administrador.')
+        return nit
+
+    def clean(self):
+        d = super().clean()
+        if not self.empresa or not self.usuario:
+            return d
+        if SolicitudVinculo.objects.filter(
+                usuario=self.usuario, empresa=self.empresa,
+                estado=SolicitudVinculo.Estado.PENDIENTE).exists():
+            self.add_error('nit', 'Ya tienes una solicitud pendiente para esta empresa.')
+        elif RepresentanteEmpresa.objects.filter(
+                usuario=self.usuario, empresa=self.empresa, activo=True).exists():
+            self.add_error('nit', 'Ya eres representante de esta empresa.')
+        return d
+
+    def save(self):
+        return SolicitudVinculo.objects.create(
+            usuario=self.usuario, empresa=self.empresa, cargo=self.cleaned_data['cargo'])
+
+
+class HojaVidaForm(forms.Form):
+    archivo = forms.FileField(label='Hoja de vida')
+
+    def clean_archivo(self):
+        archivo = self.cleaned_data['archivo']
+        if not archivo.name.lower().endswith('.pdf'):
+            raise forms.ValidationError('El archivo debe ser un PDF.')
+        if archivo.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('El archivo supera los 5 MB.')
+        if archivo.read(5) != b'%PDF-':
+            raise forms.ValidationError('El archivo no parece un PDF válido.')
+        archivo.seek(0)
+        return archivo

@@ -1,0 +1,123 @@
+{% extends 'usuarios/aspirante/base_aspirante.html' %}
+
+{% block titulo %}Inicio{% endblock %}
+{% block banda_titulo %}Hola, {{ user.primer_nombre }}{% endblock %}
+{% block banda_texto %}Encuentra tu próxima oportunidad y sigue el estado de tus postulaciones.{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+
+    <section class="kpis">
+        <div class="kpi">
+            <div class="kpi-ico"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 14l2 2 4-4"/></svg></div>
+            <div><b>{{ total_postulaciones }}</b><span>Mis postulaciones</span></div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <div><b>{{ en_proceso }}</b><span>En proceso</span></div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></div>
+            <div><b>{{ contratado }}</b><span>Contratado</span></div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-ico"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18"/></svg></div>
+            <div><b>{{ ofertas_disponibles }}</b><span>Ofertas disponibles</span></div>
+        </div>
+    </section>
+
+    {% for m in messages %}
+        <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+    {% endfor %}
+
+    {% if not tiene_hoja_vida %}
+        <div class="msg">Aún no has subido tu hoja de vida. <a href="{% url 'aspirante_perfil' %}">Súbela en tu perfil</a> para que las empresas puedan revisar tus postulaciones.</div>
+    {% endif %}
+
+    {% if solicitud_pendiente %}
+        <div class="msg">Tu solicitud para vincularte a <b>{{ solicitud_pendiente.empresa.nombre_comercial }}</b> está pendiente de aprobación.</div>
+    {% else %}
+        <div class="msg">¿Trabajas en una empresa registrada? <a href="{% url 'aspirante_vincular_empresa' %}">Solicita vincularte</a>.</div>
+    {% endif %}
+
+    <div class="cuerpo">
+
+        <div class="col">
+            <section class="panel">
+                <div class="panel-cab">
+                    <div><h2>Mis postulaciones</h2><p>Estado de tus aplicaciones recientes</p></div>
+                    <a href="#" class="ver">Ver todas</a>
+                </div>
+                {% for p in mis_postulaciones %}
+                <div class="fila">
+                    <div class="av">{{ p.oferta.empresa.nombre_comercial|slice:":2"|upper }}</div>
+                    <div class="info">
+                        <b>{{ p.oferta.nombre }}</b>
+                        <span>{{ p.oferta.empresa.nombre_comercial }}</span>
+                    </div>
+                    <div class="der">
+                        <span class="estado {% if p.estado == 'contratado' %}ok{% elif p.estado == 'rechazada' or p.estado == 'retirada' %}off{% else %}on{% endif %}">{{ p.get_estado_display }}</span>
+                        <span class="fecha-fila">{{ p.fecha_postulacion|date:"j M Y" }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="vacio">Aún no te has postulado a ninguna oferta. Empieza por las recientes.</p>
+                {% endfor %}
+            </section>
+
+            <section class="panel">
+                <div class="panel-cab">
+                    <div><h2>Ofertas recientes</h2><p>Oportunidades a las que aún no te postulas</p></div>
+                    <a href="{% url 'inicio' %}#ofertas" class="ver">Ver todas</a>
+                </div>
+                {% for o in ofertas %}
+                <div class="fila">
+                    <div class="av">{{ o.empresa.nombre_comercial|slice:":2"|upper }}</div>
+                    <div class="info">
+                        <b>{{ o.nombre }}</b>
+                        <span>{{ o.empresa.nombre_comercial }} en {{ o.empresa.ciudad }}</span>
+                    </div>
+                    <div class="der">
+                        <b>${{ o.salario|floatformat:"0g" }}</b>
+                        <form method="post" action="{% url 'postular' o.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn btn-primary btn-sm">Postularme</button>
+                        </form>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="vacio">No hay ofertas nuevas por ahora. Vuelve pronto.</p>
+                {% endfor %}
+            </section>
+        </div>
+
+        <div class="col">
+            <section class="panel barras">
+                <div class="panel-cab">
+                    <div><h2>Estado de tus postulaciones</h2><p>Distribución actual</p></div>
+                </div>
+                {% for e in por_estado %}
+                <div class="barra">
+                    <div class="barra-top"><span>{{ e.nombre }}</span><b>{{ e.total }}</b></div>
+                    <div class="pista"><i style="width: {{ e.pct }}%"></i></div>
+                </div>
+                {% empty %}
+                <p class="vacio">Cuando te postules, verás aquí cómo avanza cada proceso.</p>
+                {% endfor %}
+            </section>
+
+            <section class="panel">
+                <div class="panel-cab">
+                    <div><h2>Mi perfil</h2><p>Tus datos de contacto</p></div>
+                </div>
+                <div class="dato"><span>Nombre</span><b>{{ user.get_full_name }}</b></div>
+                <div class="dato"><span>Correo</span><b>{{ user.email }}</b></div>
+                <div class="dato"><span>Teléfono</span><b>{{ user.telefono }}</b></div>
+                <a href="{% url 'aspirante_perfil' %}" class="btn btn-outline accion">Ver mi perfil</a>
+            </section>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

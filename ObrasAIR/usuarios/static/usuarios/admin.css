@@ -42,6 +42,17 @@
 	font-size: 14px;
 }
 
+.nav-actions .btn-ghost {
+	background: #B4232F;
+	border-color: #B4232F;
+	color: var(--white);
+}
+
+.nav-actions .btn-ghost:hover {
+	background: #941B25;
+	border-color: #941B25;
+}
+
 /* Banda superior con corte ovalado */
 .banda {
 	padding: 54px 0 124px;

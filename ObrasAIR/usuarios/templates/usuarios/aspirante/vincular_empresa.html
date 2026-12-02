@@ -1,0 +1,108 @@
+{% extends 'usuarios/aspirante/base_aspirante.html' %}
+{% load static %}
+
+{% block titulo %}Vincularme a una empresa{% endblock %}
+{% block banda_titulo %}Vincularme a una empresa{% endblock %}
+{% block banda_texto %}Ingresa el NIT de la empresa para enviar tu solicitud al representante principal.{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{% static 'usuarios/perfil.css' %}">
+<link rel="stylesheet" href="{% static 'usuarios/registro.css' %}">
+{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+    {% for m in messages %}
+        <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+    {% endfor %}
+
+    {% if solicitud_pendiente %}
+        <div class="msg">Ya tienes una solicitud pendiente para <b>{{ solicitud_pendiente.empresa.nombre_comercial }}</b>.</div>
+    {% endif %}
+
+    <section class="panel vinculo-card">
+        <div class="panel-cab">
+            <div><h2>Solicitar vinculación</h2><p>Si trabajas en una empresa ya registrada, pide que te vinculen como representante.</p></div>
+        </div>
+        <form method="post" class="vinculo-form">
+            {% csrf_token %}
+            <div class="grid-form">
+                <div class="campo completo{% if form.nit.errors %} con-error{% endif %}">
+                    <label for="{{ form.nit.id_for_label }}">{{ form.nit.label }}</label>
+                    {{ form.nit }}
+                    <span class="ayuda">Ingresa el NIT de la empresa a la que perteneces.</span>
+                    <span id="nit-estado" class="nit-estado" role="status" aria-live="polite"></span>
+                    {% for e in form.nit.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                </div>
+                <div class="campo completo{% if form.cargo.errors %} con-error{% endif %}">
+                    <label for="{{ form.cargo.id_for_label }}">{{ form.cargo.label }}</label>
+                    {{ form.cargo }}
+                    {% for e in form.cargo.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                </div>
+            </div>
+            <div class="vinculo-acc">
+                <button type="submit" class="btn btn-primary">Enviar solicitud</button>
+            </div>
+        </form>
+    </section>
+
+    {% if solicitudes_previas %}
+    <section class="panel vinculo-card">
+        <div class="panel-cab">
+            <div><h2>Solicitudes anteriores</h2><p>Tu historial reciente</p></div>
+        </div>
+        {% for s in solicitudes_previas %}
+        <div class="dato">
+            <span>{{ s.empresa.nombre_comercial }} · {{ s.fecha_solicitud|date:"j M Y" }}</span>
+            <b>{{ s.get_estado_display }}</b>
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    var nitInput = document.getElementById('id_nit');
+    var estadoNit = document.getElementById('nit-estado');
+    var temporizador = null;
+
+    function comprobarNit() {
+        var nit = (nitInput.value || '').trim();
+        estadoNit.className = 'nit-estado';
+        if (!/^\d{5,12}$/.test(nit)) {
+            estadoNit.textContent = nit ? 'El NIT debe tener entre 5 y 12 dígitos.' : '';
+            return;
+        }
+        estadoNit.className = 'nit-estado cargando';
+        estadoNit.textContent = 'Comprobando NIT...';
+        fetch('{% url "comprobar_nit" %}?nit=' + encodeURIComponent(nit))
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.existe) {
+                    estadoNit.className = 'nit-estado error';
+                    estadoNit.textContent = 'No existe una empresa con este NIT.';
+                } else if (!data.activa) {
+                    estadoNit.className = 'nit-estado error';
+                    estadoNit.textContent = 'La empresa está inactiva.';
+                } else {
+                    estadoNit.className = 'nit-estado ok';
+                    estadoNit.textContent = '✓ ' + data.nombre;
+                }
+            })
+            .catch(function () {
+                estadoNit.className = 'nit-estado';
+                estadoNit.textContent = '';
+            });
+    }
+
+    if (nitInput) {
+        nitInput.addEventListener('input', function () {
+            clearTimeout(temporizador);
+            temporizador = setTimeout(comprobarNit, 400);
+        });
+        nitInput.addEventListener('blur', comprobarNit);
+    }
+</script>
+{% endblock %}

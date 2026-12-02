@@ -33,6 +33,33 @@ class RepresentanteEmpresa(models.Model):
         ]
 
 
+class SolicitudVinculo(models.Model):
+    """Solicitud de un aspirante para vincularse a una empresa ya registrada."""
+
+    class Estado(models.TextChoices):
+        PENDIENTE = 'pendiente', 'Pendiente'
+        APROBADA = 'aprobada', 'Aprobada'
+        RECHAZADA = 'rechazada', 'Rechazada'
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='solicitudes_vinculo')
+    empresa = models.ForeignKey(Empresa, on_delete=models.CASCADE, related_name='solicitudes')
+    cargo = models.CharField(max_length=50)
+    estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
+    fecha_solicitud = models.DateTimeField(auto_now_add=True)
+    fecha_respuesta = models.DateTimeField(null=True, blank=True)
+    respondido_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                       null=True, blank=True, related_name='solicitudes_respondidas')
+
+    class Meta:
+        db_table = 'solicitud_vinculo'
+        ordering = ['-fecha_solicitud']
+        indexes = [models.Index(fields=['usuario', 'empresa'], name='solicitud_vinculo_idx')]
+
+    def __str__(self):
+        return f'{self.usuario.get_full_name()} -> {self.empresa.nombre_comercial} ({self.get_estado_display()})'
+
+
 class OfertaEmpleo(models.Model):
     class Jornada(models.TextChoices):
         COMPLETO = 'completo', 'Tiempo completo'

@@ -1,0 +1,208 @@
+/* Panel del aspirante. Se apoya en index_style.css y admin.css (banda, indicadores, paneles, filas, barras). */
+
+/* Estados de una postulación */
+.estado.ok {
+	background: var(--navy);
+	color: var(--white);
+}
+
+.fecha-fila {
+	font-size: 12px;
+	color: var(--text-mid);
+}
+
+/* Botón pequeño dentro de las filas */
+.btn-sm {
+	padding: 7px 16px;
+	font-size: 13px;
+}
+
+.der form {
+	margin: 0;
+}
+
+.der {
+	text-align: right;
+}
+
+/* Avisos (por ejemplo, al postularse desde el panel) */
+.msg {
+	margin-top: 20px;
+	padding: 13px 18px;
+	border-radius: 12px;
+	font-size: 14.5px;
+	font-weight: 500;
+	background: var(--blue-pale);
+	color: var(--navy-mid);
+}
+
+.msg.error {
+	background: #FEE2E2;
+	color: #B91C1C;
+}
+
+/* Filas de datos del perfil */
+.dato {
+	display: flex;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 13px 24px;
+	border-top: 1px solid var(--border);
+}
+
+.dato span {
+	color: var(--text-mid);
+	font-size: 13.5px;
+	flex: none;
+}
+
+.dato b {
+	font-weight: 600;
+	font-size: 14.5px;
+	text-align: right;
+	word-break: break-word;
+}
+
+/* Hoja de vida */
+.hv {
+	padding: 4px 24px 24px;
+}
+
+.hv-archivo {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 14px 16px;
+	background: var(--fog);
+	border-radius: 12px;
+	margin-bottom: 12px;
+}
+
+.hv-ico {
+	flex: none;
+	width: 44px;
+	height: 44px;
+	border-radius: 11px;
+	display: grid;
+	place-items: center;
+	background: linear-gradient(135deg, var(--navy-light), var(--blue));
+}
+
+.hv-ico svg {
+	width: 22px;
+	height: 22px;
+	fill: none;
+	stroke: var(--white);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.hv-archivo .info {
+	min-width: 0;
+}
+
+.hv-archivo .info b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.hv-acc {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 18px;
+}
+
+.hv-vacia {
+	color: var(--text-mid);
+	font-size: 14.5px;
+	margin-bottom: 16px;
+}
+
+.hv-form {
+	display: grid;
+	gap: 10px;
+}
+
+.subir {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 20px 16px;
+	border: 2px dashed rgba(13, 31, 60, .22);
+	border-radius: 12px;
+	color: var(--text-mid);
+	font-size: 14.5px;
+	font-weight: 600;
+	text-align: center;
+	cursor: pointer;
+	transition: border-color .2s, background .2s, color .2s;
+}
+
+.subir:hover,
+.subir:focus-within {
+	border-color: var(--blue);
+	background: var(--blue-pale);
+	color: var(--navy);
+}
+
+.subir svg {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.subir span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.subir input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.hv-error {
+	color: #B91C1C;
+	font-size: 13px;
+	min-height: 0;
+}
+
+.hv-form .btn:disabled {
+	opacity: .5;
+	cursor: not-allowed;
+	transform: none;
+}
+
+.msg a {
+	color: var(--blue-deep);
+	font-weight: 700;
+	text-decoration: underline;
+}
+
+/* Vincularme a una empresa */
+.vinculo-card {
+	max-width: 700px;
+	margin: 24px auto 0;
+}
+
+.vinculo-form .grid-form {
+	padding: 12px 24px 4px;
+}
+
+.vinculo-acc {
+	padding: 8px 24px 24px;
+}

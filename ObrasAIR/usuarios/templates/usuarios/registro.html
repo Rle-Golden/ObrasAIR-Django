@@ -55,16 +55,37 @@
                         </div>
                     </div>
 
-                    <div class="seccion" id="seccion-empresa" hidden>
+                    <div class="seccion" id="seccion-empresa" hidden
+                         data-mostrar-nueva="{% if form.mostrar_empresa_nueva %}1{% else %}0{% endif %}">
                         <h2>Datos de la empresa</h2>
+
                         <div class="grid-form">
-                            {% for campo in form.campos_empresa %}
-                            <div class="campo{% if campo.name in form.completos %} completo{% endif %}{% if campo.errors %} con-error{% endif %}">
-                                <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-                                {{ campo }}
-                                {% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                            <div class="campo completo{% if form.nit.errors %} con-error{% endif %}">
+                                <label for="{{ form.nit.id_for_label }}">{{ form.nit.label }}</label>
+                                {{ form.nit }}
+                                <span class="ayuda">Ingresa el NIT de tu empresa. Si ya está registrada, enviaremos una solicitud de vinculación.</span>
+                                <span id="nit-estado" class="nit-estado" role="status" aria-live="polite"></span>
+                                {% for e in form.nit.errors %}<span class="error">{{ e }}</span>{% endfor %}
                             </div>
-                            {% endfor %}
+                            <div class="campo completo{% if form.cargo.errors %} con-error{% endif %}">
+                                <label for="{{ form.cargo.id_for_label }}">{{ form.cargo.label }}</label>
+                                {{ form.cargo }}
+                                {% for e in form.cargo.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                            </div>
+                        </div>
+
+                        <div id="panel-empresa-nueva" class="empresa-nueva" hidden>
+                            <p class="aviso-empresa">No encontramos una empresa con ese NIT. Si eres el primero en registrarla, crea su perfil aquí.</p>
+                            <button type="button" class="btn btn-outline" id="btn-nueva-empresa">Registrar empresa nueva</button>
+                            <div class="grid-form" id="campos-empresa-nueva" hidden>
+                                {% for campo in form.campos_empresa_nueva %}
+                                <div class="campo{% if campo.name in form.completos %} completo{% endif %}{% if campo.errors %} con-error{% endif %}">
+                                    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                                    {{ campo }}
+                                    {% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                                </div>
+                                {% endfor %}
+                            </div>
                         </div>
                     </div>
 
@@ -109,17 +130,98 @@
     };
     var rol = document.getElementById('id_rol');
     var botones = document.querySelectorAll('.selector-rol button');
+    var seccionEmpresa = document.getElementById('seccion-empresa');
+    var nitInput = document.getElementById('id_nit');
+    var estadoNit = document.getElementById('nit-estado');
+    var panelNueva = document.getElementById('panel-empresa-nueva');
+    var btnNueva = document.getElementById('btn-nueva-empresa');
+    var camposNueva = document.getElementById('campos-empresa-nueva');
+    var botonEnviar = document.getElementById('btn-registro');
+    var nitEncontrado = false;
+    var nuevaInicial = seccionEmpresa.dataset.mostrarNueva === '1';
+    var temporizador = null;
+
+    function marcarEstado(tipo, texto) {
+        estadoNit.className = 'nit-estado ' + tipo;
+        estadoNit.textContent = texto;
+    }
+
+    function mostrarCamposNueva(mostrar) {
+        camposNueva.hidden = !mostrar;
+        btnNueva.hidden = mostrar;
+        camposNueva.querySelectorAll('input, select').forEach(function (c) { c.required = mostrar; });
+    }
+
+    function actualizarBoton() {
+        if (rol.value === 'Representante de empresa' && nitEncontrado) {
+            botonEnviar.textContent = 'Enviar solicitud de vinculación';
+            return;
+        }
+        botonEnviar.textContent = (TEXTOS[rol.value] || TEXTOS['Aspirante']).boton;
+    }
+
+    function comprobarNit() {
+        var nit = (nitInput.value || '').trim();
+        nitEncontrado = false;
+        actualizarBoton();
+        if (!/^\d{5,12}$/.test(nit)) {
+            panelNueva.hidden = true;
+            mostrarCamposNueva(false);
+            marcarEstado('', nit ? 'El NIT debe tener entre 5 y 12 dígitos.' : '');
+            return;
+        }
+        marcarEstado('cargando', 'Comprobando NIT...');
+        fetch('{% url "comprobar_nit" %}?nit=' + encodeURIComponent(nit))
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if ((nitInput.value || '').trim() !== nit) { return; }
+                if (!data.existe) {
+                    panelNueva.hidden = false;
+                    marcarEstado('nueva', 'No encontramos una empresa con este NIT.');
+                    if (nuevaInicial) { mostrarCamposNueva(true); nuevaInicial = false; }
+                    return;
+                }
+                panelNueva.hidden = true;
+                mostrarCamposNueva(false);
+                if (!data.activa) {
+                    marcarEstado('error', 'La empresa está inactiva. Contacta a un administrador.');
+                    return;
+                }
+                nitEncontrado = true;
+                marcarEstado('ok', '✓ Empresa encontrada: ' + data.nombre + '. Te vincularás como representante.');
+                actualizarBoton();
+            })
+            .catch(function () {
+                marcarEstado('', 'No pudimos comprobar el NIT. Lo validaremos al enviar.');
+            });
+    }
 
     function aplicar(valor) {
         var t = TEXTOS[valor] || TEXTOS['Aspirante'];
         rol.value = valor in TEXTOS ? valor : 'Aspirante';
         botones.forEach(function (b) { b.classList.toggle('activo', b.dataset.rol === rol.value); });
-        document.getElementById('seccion-empresa').hidden = rol.value !== 'Representante de empresa';
+        seccionEmpresa.hidden = rol.value !== 'Representante de empresa';
         document.getElementById('lateral-texto').textContent = t.texto;
         document.getElementById('lateral-lista').innerHTML = t.lista.map(function (i) { return '<li>' + i + '</li>'; }).join('');
-        document.getElementById('btn-registro').textContent = t.boton;
+        if (rol.value === 'Representante de empresa') {
+            comprobarNit();
+        } else {
+            nitEncontrado = false;
+            panelNueva.hidden = true;
+            mostrarCamposNueva(false);
+            marcarEstado('', '');
+        }
+        actualizarBoton();
     }
+
     botones.forEach(function (b) { b.addEventListener('click', function () { aplicar(b.dataset.rol); }); });
+    nitInput.addEventListener('input', function () {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(comprobarNit, 400);
+    });
+    nitInput.addEventListener('blur', comprobarNit);
+    btnNueva.addEventListener('click', function () { mostrarCamposNueva(true); });
+
     aplicar(rol.value);
 </script>
 </body>

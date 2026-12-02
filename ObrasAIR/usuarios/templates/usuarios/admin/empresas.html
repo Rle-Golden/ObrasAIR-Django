@@ -1,0 +1,111 @@
+{% extends 'usuarios/admin/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Gestionar empresas{% endblock %}
+{% block banda_titulo %}Gestionar empresas{% endblock %}
+{% block banda_texto %}Consulta las empresas registradas por sus representantes.{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'usuarios/gestion.css' %}">{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+
+    <section class="herramientas">
+        <p class="resumen">
+            <b>{{ total }}</b>
+            {% if q %}resultado{{ total|pluralize }}{% else %}empresa{{ total|pluralize }} registrada{{ total|pluralize }}{% endif %}
+        </p>
+        <form class="buscador" method="get">
+            <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, NIT o ciudad" aria-label="Buscar empresas">
+            <button class="btn btn-primary" type="submit">Buscar</button>
+            {% if q %}<a href="{% url 'admin_empresas' %}" class="btn btn-outline">Limpiar</a>{% endif %}
+        </form>
+    </section>
+
+    {% for m in messages %}
+        <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+    {% endfor %}
+
+    <section class="panel tabla-panel">
+        <div class="tabla-wrap">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Empresa</th><th>NIT</th><th>Ubicación</th><th>Representante</th>
+                        <th class="num">Ofertas</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in pagina %}
+                    <tr>
+                        <td>
+                            <div class="celda-emp">
+                                <div class="av">{{ e.nombre_comercial|slice:":2"|upper }}</div>
+                                <div class="info"><b>{{ e.nombre_comercial }}</b><span>{{ e.razon_social }}</span></div>
+                            </div>
+                        </td>
+                        <td>{{ e.nit }}</td>
+                        <td>{{ e.ciudad }}<small>{{ e.departamento }}</small></td>
+                        <td>
+                            {% for r in e.representantes.all %}{{ r.usuario.primer_nombre }} {{ r.usuario.primer_apellido }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="sin">Sin representante</span>{% endfor %}
+                        </td>
+                        <td class="num">{{ e.n_ofertas }}</td>
+                        <td>
+                            <div class="acciones">
+                                <a href="{% url 'admin_empresa_detalle' e.id %}" class="btn btn-outline btn-sm">Ver datos</a>
+                                <button type="button" class="btn btn-outline btn-sm btn-aviso" data-eliminar
+                                        data-url="{% url 'admin_empresa_eliminar' e.id %}" data-nombre="{{ e.nombre_comercial }}"
+                                        data-ofertas="{{ e.n_ofertas }}" data-postulaciones="{{ e.n_postulaciones }}">Eliminar</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="vacio-tabla">{% if q %}No hay empresas que coincidan con la búsqueda.{% else %}Aún no hay empresas registradas.{% endif %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagina.paginator.num_pages > 1 %}
+        <div class="paginacion">
+            {% if pagina.has_previous %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+            <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+            {% if pagina.has_next %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+        </div>
+        {% endif %}
+    </section>
+</div>
+
+<dialog id="modal-eliminar" class="modal">
+    <form method="post" id="form-eliminar">
+        {% csrf_token %}
+        <h2 id="eliminar-titulo"></h2>
+        <p id="eliminar-texto"></p>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" id="eliminar-cancelar">Cancelar</button>
+            <button type="submit" class="btn btn-peligro">Sí, eliminar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block js %}
+<script>
+    var modal = document.getElementById('modal-eliminar');
+    var form = document.getElementById('form-eliminar');
+    function pl(n, uno, varios) { return n + ' ' + (Number(n) === 1 ? uno : varios); }
+
+    document.querySelectorAll('[data-eliminar]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            form.action = btn.dataset.url;
+            document.getElementById('eliminar-titulo').textContent = '¿Eliminar ' + btn.dataset.nombre + '?';
+            document.getElementById('eliminar-texto').textContent =
+                'Se eliminará de forma permanente junto con sus ' + pl(btn.dataset.ofertas, 'oferta', 'ofertas') +
+                ' y ' + pl(btn.dataset.postulaciones, 'postulación', 'postulaciones') +
+                '. Las cuentas de sus representantes no se eliminan. Esta acción no se puede deshacer.';
+            modal.showModal();
+        });
+    });
+    document.getElementById('eliminar-cancelar').addEventListener('click', function () { modal.close(); });
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });
+</script>
+{% endblock %}

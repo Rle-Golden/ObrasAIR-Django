@@ -1,0 +1,241 @@
+{% extends 'usuarios/aspirante/base_aspirante.html' %}
+{% load static %}
+
+{% block titulo %}Mis postulaciones{% endblock %}
+{% block banda_titulo %}Mis postulaciones{% endblock %}
+{% block banda_texto %}Sigue el estado de cada oferta a la que te has postulado.{% endblock %}
+{% block css %}
+<link rel="stylesheet" href="{% static 'usuarios/gestion.css' %}">
+<link rel="stylesheet" href="{% static 'postulaciones/postulaciones.css' %}">
+{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+
+    <section class="filtros">
+        <div class="filtros-cab">
+            <p class="resumen">
+                <b>{{ total }}</b>
+                postulaci{{ total|pluralize:"ón,ones" }}{% if hay_filtros %} con estos filtros{% endif %}
+            </p>
+            <div class="filtros-acc">
+                <a href="{% url 'aspirante_postulaciones' %}" class="btn btn-outline">Limpiar filtros</a>
+                <a href="{% url 'aspirante_ofertas' %}" class="btn btn-primary">Buscar más ofertas</a>
+            </div>
+        </div>
+
+        <form class="filtros-form filtros-post" method="get">
+            <div class="field">
+                <label for="q">Buscar</label>
+                <input id="q" name="q" type="search" value="{{ f.q }}" placeholder="Oferta o empresa">
+            </div>
+            <div class="field">
+                <label for="estado">Estado</label>
+                <select id="estado" name="estado" data-autoenvio>
+                    <option value="" {% if not f.estado %}selected{% endif %}>Todos</option>
+                    <option value="en_proceso" {% if f.estado == 'en_proceso' %}selected{% endif %}>En proceso</option>
+                    <option value="contratado" {% if f.estado == 'contratado' %}selected{% endif %}>Contratado</option>
+                    <option value="rechazada" {% if f.estado == 'rechazada' %}selected{% endif %}>Rechazadas</option>
+                    <option value="retirada" {% if f.estado == 'retirada' %}selected{% endif %}>Retiradas</option>
+                </select>
+            </div>
+            <button class="btn btn-primary btn-buscar" type="submit">Buscar</button>
+        </form>
+    </section>
+
+    {% for m in messages %}
+        <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+    {% endfor %}
+
+    <div class="zona-ofertas">
+        {% if pagina %}
+        <div class="maestro" id="vista-maestro">
+
+            {# Columna izquierda: ofertas a las que me postulé #}
+            <section class="panel maestro-lista" aria-label="Mis postulaciones">
+                <div class="panel-cab">
+                    <div><h2>Postulaciones</h2><p>Elige una para ver su detalle</p></div>
+                </div>
+                <div class="lista-ofertas">
+                    {% for p in pagina %}
+                    <button type="button" class="item-oferta" data-detalle="po-{{ p.pk }}">
+                        <span class="av">{{ p.oferta.empresa.nombre_comercial|slice:":2"|upper }}</span>
+                        <span class="io-info">
+                            <b>{{ p.oferta.nombre }}</b>
+                            <span>{{ p.oferta.empresa.nombre_comercial }} · {{ p.oferta.empresa.ciudad }}</span>
+                            <span>Postulada el {{ p.fecha_postulacion|date:"j M Y" }}</span>
+                        </span>
+                        <span class="estado {{ p.chip }}">{{ p.get_estado_display }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+
+                {% if pagina.paginator.num_pages > 1 %}
+                <div class="paginacion">
+                    {% if pagina.has_previous %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+                    <span>{{ pagina.number }} / {{ pagina.paginator.num_pages }}</span>
+                    {% if pagina.has_next %}<a class="btn btn-outline btn-sm" href="?{{ qs }}{% if qs %}&{% endif %}page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+                </div>
+                {% endif %}
+            </section>
+
+            {# Columna derecha: la oferta con mi estado arriba y la opción de retirarme abajo #}
+            <section class="panel maestro-detalle" id="detalle-oferta" aria-live="polite">
+                {% for p in pagina %}
+                <article class="oferta-det" id="po-{{ p.pk }}" hidden>
+                    <header class="od-cab">
+                        <span class="av">{{ p.oferta.empresa.nombre_comercial|slice:":2"|upper }}</span>
+                        <div class="od-tit">
+                            <h2>{{ p.oferta.nombre }}</h2>
+                            <p class="od-emp">{{ p.oferta.empresa.nombre_comercial }} · {{ p.oferta.empresa.ciudad }}, {{ p.oferta.empresa.departamento }}</p>
+                        </div>
+                        {% if not p.vigente %}<span class="estado venc">Oferta cerrada</span>{% endif %}
+                    </header>
+
+                    <div class="od-estado">
+                        <div class="od-estado-cab">
+                            <small>Mi estado en esta oferta</small>
+                            <span class="estado {{ p.chip }}">{{ p.get_estado_display }}</span>
+                        </div>
+                        <p>{{ p.mensaje_estado }}</p>
+                        {% if p.paso >= 0 %}
+                        <ol class="proceso" aria-label="Avance de tu postulación">
+                            {% for valor, etiqueta in pasos %}
+                            <li class="{% if forloop.counter0 < p.paso %}hecho{% elif forloop.counter0 == p.paso %}actual{% endif %}">{{ etiqueta }}</li>
+                            {% endfor %}
+                        </ol>
+                        {% endif %}
+                        <div class="od-estado-fechas">
+                            <span>Postulada el {{ p.fecha_postulacion|date:"j M Y" }}</span>
+                            <span>Última actualización: {{ p.fecha_actualizacion|date:"j M Y" }}</span>
+                        </div>
+                    </div>
+
+                    <div class="od-salario">${{ p.oferta.salario|floatformat:"0g" }} <small>/ mes</small></div>
+                    <div class="tags">
+                        <span class="tag">{{ p.oferta.get_jornada_display }}</span>
+                        {% if p.oferta.tiempo_horas %}<span class="tag">{{ p.oferta.tiempo_horas }} horas</span>{% endif %}
+                        <span class="tag hot">{{ p.oferta.get_tipo_contrato_display }}</span>
+                    </div>
+
+                    <dl class="datos od-datos">
+                        <div><dt>Publicada</dt><dd>Hace {{ p.oferta.fecha_creacion|timesince }}</dd></div>
+                        <div><dt>Cierra</dt><dd>{{ p.oferta.fecha_cierre|date:"j M Y" }}</dd></div>
+                        <div><dt>Empresa</dt><dd>{{ p.oferta.empresa.nombre_comercial }}</dd></div>
+                        <div><dt>Ubicación</dt><dd>{{ p.oferta.empresa.ciudad }}, {{ p.oferta.empresa.departamento }}</dd></div>
+                        <div class="completo"><dt>Dirección del puesto</dt><dd>{{ p.oferta.direccion }}</dd></div>
+                    </dl>
+
+                    <div class="od-bloque">
+                        <h3>Descripción</h3>
+                        <p>{{ p.oferta.descripcion|linebreaksbr }}</p>
+                    </div>
+                    <div class="od-bloque">
+                        <h3>Requisitos</h3>
+                        <p>{{ p.oferta.requisitos|linebreaksbr }}</p>
+                    </div>
+
+                    {% if p.retirable %}
+                    <div class="od-acc">
+                        <button type="button" class="btn btn-outline btn-aviso" data-retirar
+                                data-url="{% url 'aspirante_postulacion_retirar' p.pk %}"
+                                data-next="{{ request.get_full_path }}#po-{{ p.pk }}"
+                                data-nombre="{{ p.oferta.nombre }}">Retirarme de la oferta</button>
+                        <span class="od-nota">Si te retiras, la empresa dejará de tener en cuenta tu postulación.</span>
+                    </div>
+                    {% elif p.estado == 'retirada' %}
+                    <div class="od-acc">
+                        {% if p.vigente %}
+                        <form method="post" action="{% url 'aspirante_postulacion_reactivar' p.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}#po-{{ p.pk }}">
+                            <button type="submit" class="btn btn-primary">Volver a postularme</button>
+                        </form>
+                        <span class="od-nota">Te retiraste de esta oferta. Puedes postularte de nuevo mientras siga abierta.</span>
+                        {% else %}
+                        <span class="od-nota">Te retiraste de esta oferta y ya cerró, por lo que no puedes volver a postularte.</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </section>
+
+        </div>
+
+        {% else %}
+        <div class="panel">
+            <div class="od-vacio">
+                <h2>{% if hay_filtros %}Sin resultados{% else %}Aún no te has postulado a ninguna oferta{% endif %}</h2>
+                <p>{% if hay_filtros %}No hay postulaciones que coincidan con los filtros. Prueba con otros o límpialos.{% else %}Explora las ofertas disponibles y postúlate a las que más te interesen.{% endif %}</p>
+                {% if not hay_filtros %}<a href="{% url 'aspirante_ofertas' %}" class="btn btn-primary">Ver ofertas de empleo</a>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<dialog id="modal-retirar" class="modal">
+    <form method="post" id="form-retirar">
+        {% csrf_token %}
+        <input type="hidden" name="next" id="retirar-next" value="">
+        <h2 id="retirar-titulo"></h2>
+        <p>Tu postulación quedará como retirada y la empresa dejará de tenerla en cuenta. Podrás volver a postularte mientras la oferta siga abierta.</p>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" id="retirar-cancelar">Cancelar</button>
+            <button type="submit" class="btn btn-peligro">Sí, retirarme</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block js %}
+<script>
+    var items = document.querySelectorAll('.item-oferta');
+    var detalles = document.querySelectorAll('.oferta-det');
+    var panelDetalle = document.getElementById('detalle-oferta');
+    var modalRetirar = document.getElementById('modal-retirar');
+    var formRetirar = document.getElementById('form-retirar');
+
+    /* El filtro de estado se aplica al cambiarlo */
+    document.querySelectorAll('[data-autoenvio]').forEach(function (s) {
+        s.addEventListener('change', function () { s.form.submit(); });
+    });
+
+    /* Lista de la izquierda y detalle de la derecha: siempre hay una postulación seleccionada */
+    function seleccionar(id, desplazar) {
+        items.forEach(function (i) {
+            var activa = i.dataset.detalle === id;
+            i.classList.toggle('activa', activa);
+            i.setAttribute('aria-current', activa ? 'true' : 'false');
+        });
+        detalles.forEach(function (d) { d.hidden = d.id !== id; });
+        history.replaceState(null, '', '#' + id);
+        if (desplazar && window.matchMedia('(max-width: 960px)').matches) {
+            panelDetalle.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    items.forEach(function (i) {
+        i.addEventListener('click', function () { seleccionar(i.dataset.detalle, true); });
+    });
+
+    if (items.length) {
+        var inicial = window.location.hash.slice(1);
+        var existe = Array.prototype.some.call(items, function (i) { return i.dataset.detalle === inicial; });
+        seleccionar(existe ? inicial : items[0].dataset.detalle, false);
+    }
+
+    /* Confirmación para retirarse de una oferta */
+    document.querySelectorAll('[data-retirar]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            formRetirar.action = btn.dataset.url;
+            document.getElementById('retirar-next').value = btn.dataset.next;
+            document.getElementById('retirar-titulo').textContent = '¿Retirarte de "' + btn.dataset.nombre + '"?';
+            modalRetirar.showModal();
+        });
+    });
+    document.getElementById('retirar-cancelar').addEventListener('click', function () { modalRetirar.close(); });
+    modalRetirar.addEventListener('click', function (e) { if (e.target === modalRetirar) modalRetirar.close(); });
+</script>
+{% endblock %}

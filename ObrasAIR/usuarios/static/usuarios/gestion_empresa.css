@@ -1,0 +1,472 @@
+/* Panel del representante de empresa. Se apoya en index_style.css y admin.css (banda, indicadores, paneles, filas, barras). */
+
+/* Estados de una postulación */
+.estado.ok {
+	background: var(--navy);
+	color: var(--white);
+}
+
+.fecha-fila {
+	font-size: 12px;
+	color: var(--text-mid);
+}
+
+.der {
+	text-align: right;
+}
+
+/* Avisos */
+.msg {
+	margin-top: 20px;
+	padding: 13px 18px;
+	border-radius: 12px;
+	font-size: 14.5px;
+	font-weight: 500;
+	background: var(--blue-pale);
+	color: var(--navy-mid);
+}
+
+.msg.error {
+	background: #FEE2E2;
+	color: #B91C1C;
+}
+
+/* Filas de datos de la empresa */
+.dato {
+	display: flex;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 13px 24px;
+	border-top: 1px solid var(--border);
+}
+
+.dato span {
+	color: var(--text-mid);
+	font-size: 13.5px;
+	flex: none;
+}
+
+.dato b {
+	font-weight: 600;
+	font-size: 14.5px;
+	text-align: right;
+	word-break: break-word;
+}
+
+/* La plantilla usa prefijo ge- para sus componentes propios. */
+.ge-card {
+	align-items: center;
+}
+
+.ge-avatar {
+	flex: none;
+	width: 76px;
+	height: 76px;
+	display: grid;
+	place-items: center;
+	border-radius: 18px;
+	background: linear-gradient(135deg, var(--navy-light), var(--blue));
+	color: var(--white);
+	font: 800 28px 'Barlow Condensed', sans-serif;
+	box-shadow: 0 12px 26px -12px rgba(14, 165, 233, .8);
+}
+
+.ge-avatar-vacio svg {
+	width: 34px;
+	height: 34px;
+	fill: none;
+	stroke: var(--white);
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.ge-razon {
+	margin: 0 0 10px;
+	color: var(--text-mid);
+}
+
+.ge-lado {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 12px;
+	margin-left: auto;
+}
+
+.ge-stats {
+	display: flex;
+	gap: 22px;
+}
+
+.ge-stat {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-width: 72px;
+}
+
+.ge-stat b {
+	color: var(--navy-light);
+	font: 800 30px/1 'Barlow Condensed', sans-serif;
+}
+
+.ge-stat span {
+	margin-top: 4px;
+	color: var(--text-mid);
+	font-size: 12px;
+}
+
+.ge-cuerpo {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+	gap: 22px;
+	align-items: start;
+	padding: 24px 0 56px;
+}
+
+.ge-cuerpo.solo {
+	grid-template-columns: minmax(0, 1fr);
+	max-width: 860px;
+	margin: 0 auto;
+}
+
+.ge-cuerpo > * {
+	min-width: 0;
+}
+
+.ge-form .grid-form {
+	padding: 10px 24px 4px;
+}
+
+.ge-form .campo.completo {
+	grid-column: 1 / -1;
+}
+
+.ge-nit {
+	padding: 16px 24px 10px;
+}
+
+.ge-etiqueta {
+	display: block;
+	margin-bottom: 6px;
+	color: var(--text-mid);
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+.ge-bloqueado {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 46px;
+	padding: 10px 14px;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: #F7F9FC;
+}
+
+.ge-bloqueado b {
+	font-size: 15px;
+}
+
+.ge-bloqueado svg {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: var(--text-mid);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.ge-nit small {
+	display: block;
+	margin-top: 6px;
+	color: var(--text-mid);
+	font-size: 12px;
+}
+
+.ge-acc {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 10px;
+	padding: 12px 24px 22px;
+}
+
+.ge-estado {
+	margin-right: auto;
+	color: var(--text-mid);
+	font-size: 13px;
+}
+
+.ge-estado.cambios {
+	color: var(--blue-deep);
+	font-weight: 600;
+}
+
+.ge-acc .btn:disabled {
+	opacity: .5;
+	cursor: not-allowed;
+	transform: none;
+}
+
+.ge-sol {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	padding: 14px 20px;
+	border-top: 1px solid var(--border);
+}
+
+.ge-sol-top {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+}
+
+.ge-sol-top .info {
+	flex: 1 1 120px;
+	min-width: 0;
+	gap: 2px;
+}
+
+.ge-sol-top .info b {
+	font-size: 14.5px;
+}
+
+.ge-sol-top .info span,
+.ge-sol-top .info small {
+	color: var(--text-mid);
+	font-size: 13px;
+}
+
+.ge-sol-top .info small {
+	font-size: 11.5px;
+}
+
+.ge-resp {
+	display: flex;
+	gap: 8px;
+	width: 100%;
+	margin: 0;
+}
+
+.ge-resp .btn {
+	flex: 1;
+}
+
+.ge-vacio-sol {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 28px 24px 32px;
+	border-top: 1px solid var(--border);
+	color: var(--text-mid);
+	text-align: center;
+}
+
+.ge-vacio-sol svg {
+	width: 38px;
+	height: 38px;
+	margin-bottom: 4px;
+	fill: none;
+	stroke: var(--blue);
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.ge-vacio-sol b {
+	color: var(--text);
+}
+
+.ge-vacio-sol span {
+	max-width: 340px;
+	font-size: 13px;
+}
+
+.contador {
+	flex: none;
+	min-width: 30px;
+	height: 30px;
+	display: grid;
+	place-items: center;
+	border-radius: 99px;
+	background: var(--blue-pale);
+	color: var(--blue-deep);
+	font-weight: 700;
+}
+
+dialog.modal {
+	width: min(560px, 92vw);
+}
+
+.datos {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 28px;
+	padding: 0 0 8px;
+	margin: 0;
+}
+
+.datos > div {
+	padding: 12px 0;
+	border-top: 1px solid var(--border);
+}
+
+.datos .completo {
+	grid-column: 1 / -1;
+}
+
+.datos dt {
+	margin-bottom: 4px;
+	color: var(--text-mid);
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+.datos dd {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+	word-break: break-word;
+}
+
+.ms-cab {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-bottom: 20px;
+}
+
+.ms-cab .info {
+	min-width: 0;
+}
+
+.ms-cab h2 {
+	margin-bottom: 4px;
+	font: 800 26px/1.05 'Barlow Condensed', sans-serif;
+}
+
+.ms-cab .info > span {
+	color: var(--text-mid);
+	font-size: 13px;
+}
+
+.ms-resp {
+	display: flex;
+	gap: 8px;
+	margin: 0;
+}
+
+.modal-acc {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-top: 16px;
+}
+
+@media (max-width: 960px) {
+	.ge-cuerpo {
+		grid-template-columns: 1fr;
+	}
+
+	.ge-cuerpo.solo {
+		max-width: none;
+	}
+
+	.datos {
+		grid-template-columns: 1fr;
+	}
+
+	.ge-lado {
+		align-items: flex-start;
+		margin-left: 100px;
+	}
+}
+
+@media (max-width: 560px) {
+	.ge-card {
+		gap: 16px;
+		padding: 20px;
+	}
+
+	.ge-avatar {
+		width: 58px;
+		height: 58px;
+		border-radius: 14px;
+		font-size: 22px;
+	}
+
+	.ge-lado {
+		width: 100%;
+		margin-left: 0;
+	}
+
+	.ge-stats {
+		justify-content: space-between;
+		width: 100%;
+		gap: 8px;
+	}
+
+	.ge-stat {
+		min-width: 0;
+	}
+
+	.ge-form .grid-form {
+		padding: 8px 18px 4px;
+	}
+
+	.ge-nit {
+		padding-right: 18px;
+		padding-left: 18px;
+	}
+
+	.ge-acc {
+		flex-wrap: wrap;
+		padding-right: 18px;
+		padding-left: 18px;
+	}
+
+	.ge-estado {
+		flex-basis: 100%;
+	}
+
+	.ge-acc .btn {
+		flex: 1;
+	}
+
+	.ge-sol {
+		padding: 14px 16px;
+	}
+
+	.ge-sol-top {
+		flex-wrap: wrap;
+	}
+
+	.ge-sol-top .btn {
+		margin-left: auto;
+	}
+
+	.ge-resp {
+		flex-wrap: wrap;
+	}
+
+	.ge-resp .btn {
+		min-width: 0;
+	}
+
+	.modal {
+		padding: 22px;
+	}
+
+	.modal-acc {
+		flex-wrap: wrap;
+	}
+}

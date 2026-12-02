@@ -32,9 +32,9 @@ de obra, electricistas, plomeros, soldadores, obreros y demás oficios.
 
 | Rol | Descripción | Estado |
 |---|---|---|
-| **Administrador** | Gestiona la plataforma y consulta métricas desde su panel. | ✅ Implementado |
-| **Representante de empresa** | Registra su empresa y (a futuro) publica y gestiona ofertas. | ⚠️ Registro sí, panel no |
-| **Aspirante** | Busca ofertas y se postula a ellas. | ✅ Implementado |
+| **Administrador** | Gestiona ofertas, usuarios y empresas, y consulta métricas desde su panel. | ✅ Implementado |
+| **Representante de empresa** | Registra su empresa, edita sus datos y aprueba solicitudes de vínculo desde `/empresa/`. | ✅ Panel de gestión (ofertas pendientes) |
+| **Aspirante** | Busca ofertas, se postula, sube su hoja de vida y puede pedir vínculo a una empresa. | ✅ Implementado |
 
 ---
 
@@ -134,12 +134,21 @@ de obra, electricistas, plomeros, soldadores, obreros y demás oficios.
 | Ruta | Qué es | Acceso |
 |---|---|---|
 | `/` | Landing con buscador y listado de ofertas | Público |
-| `/registro/` | Registro de aspirantes y empresas | Público |
+| `/registro/` | Registro de aspirantes y empresas (NIT: vínculo o empresa nueva) | Público |
 | `/iniciar-sesion/` | Inicio de sesión (con correo y contraseña) | Público |
 | `/cerrar-sesion/` | Cierre de sesión (POST) | Autenticado |
 | `/panel/` | Panel del administrador con métricas | Solo Administrador |
+| `/panel/ofertas/` | Gestión de ofertas publicadas | Solo Administrador |
+| `/panel/usuarios/` | Gestión de usuarios y reporte PDF | Solo Administrador |
+| `/panel/empresas/` | Gestión de empresas registradas | Solo Administrador |
 | `/panel/perfil/` | Edición del perfil del administrador | Solo Administrador |
-| `/admin/` | Django admin (empresas, ofertas y postulaciones) | Usuarios `is_staff` |
+| `/aspirante/` | Panel del aspirante (inicio) | Solo Aspirante |
+| `/aspirante/ofertas/` | Ofertas disponibles para postularse | Solo Aspirante |
+| `/aspirante/vincular-empresa/` | Solicitar vínculo a una empresa existente | Solo Aspirante |
+| `/aspirante/perfil/` | Perfil y hoja de vida del aspirante | Solo Aspirante |
+| `/empresa/` | Panel de la empresa (métricas e inicio) | Solo Representante de empresa |
+| `/empresa/gestion/` | Datos de la empresa y solicitudes de vínculo | Solo Representante de empresa |
+| `/admin/` | Django admin (empresas, representantes, ofertas, postulaciones, solicitudes) | Usuarios `is_staff` |
 
 ## Estructura del proyecto
 
@@ -155,8 +164,8 @@ ObrasAIR-Django/
     ├── database_obrasair.sql   # Diseño SQL antiguo (no usar para migrar)
     ├── db.sqlite3         # Resto histórico, sin uso
     ├── ObrasAIR/          # Configuración: settings, urls, wsgi, asgi
-    ├── usuarios/          # App principal: modelos, formularios, vistas y plantillas
-    ├── oferta_empleo/     # Modelos de Empresa y OfertaEmpleo (sin vistas propias)
+    ├── usuarios/          # App principal: usuarios, paneles, hoja de vida
+    ├── oferta_empleo/     # Empresas, ofertas, solicitudes de vínculo y reglas
     └── postulaciones/     # Modelo de Postulacion (sin vistas propias)
 ```
 
@@ -169,23 +178,30 @@ proyecto, consulta [`AGENTS.md`](AGENTS.md).
 
 - Landing con búsqueda por texto, filtros (ciudad, jornada, contrato, salario),
   orden y paginación.
-- Registro de aspirantes y de empresas (usuario + empresa + representante).
+- Registro de aspirantes y de empresas. En el registro de empresa se ingresa el
+  NIT: si la empresa ya existe se envía una solicitud de vínculo que aprueba su
+  representante principal; si no existe, se crea la empresa y su representante.
 - Inicio y cierre de sesión por correo electrónico.
-- Postulación de aspirantes con prevención de duplicados.
-- Panel de administrador: métricas, últimas ofertas/usuarios/empresas y
-  distribución por rol.
+- Postulación de aspirantes con prevención de duplicados y hoja de vida
+  obligatoria.
+- Panel de administrador: métricas, gestión de ofertas, usuarios (activar/inactivar,
+  cambiar rol y **reporte PDF**) y empresas.
 - Edición y eliminación de la cuenta del administrador.
-- Django admin para empresas, ofertas y postulaciones.
+- Panel de aspirante: inicio, ofertas, perfil, hoja de vida en PDF (subir, ver,
+  reemplazar y eliminar) y solicitud de vínculo a una empresa.
+- Panel de empresa: inicio con métricas y gestión (editar datos de la empresa y
+  aprobar/rechazar solicitudes de vínculo).
+- Django admin para empresas, representantes, ofertas, postulaciones y
+  solicitudes de vínculo.
 
 **Pendiente**
 
-- Panel del representante de empresa: publicar, editar y cerrar ofertas, y revisar
-  postulantes.
-- Sección del aspirante: "mis postulaciones" y seguimiento del estado.
-- Carga de hoja de vida (PDF/DOC/DOCX): falta configurar archivos multimedia,
-  formulario, vista y validaciones.
+- Publicar, editar y cerrar ofertas y revisar postulantes desde el panel de
+  empresa.
+- Página "mis postulaciones" del aspirante (hoy solo el resumen del inicio).
 - Gestión del estado de las postulaciones por parte de la empresa.
-- Recuperación de contraseña, páginas legales y enlaces del panel/footer.
+- Recuperación de contraseña, páginas legales y algunos enlaces del panel/footer.
+- Notificación por correo de las solicitudes (hoy solo badge y bandeja in-app).
 - Pruebas automatizadas (los `tests.py` están vacíos).
 
 ## Comandos útiles
@@ -214,3 +230,6 @@ python manage.py shell          # Consola interactiva de Django
   moverlas a variables de entorno y desactivar `DEBUG`.
 - `reset_db.py` **elimina** la base `obras_air` y la crea vacía; úsalo solo si estás
   seguro de perder los datos.
+- Las hojas de vida se guardan en `ObrasAIR/media/hojas_vida/` (se crea sola) y se
+  sirven mediante una vista protegida, no directamente por `/media/`.
+- El reporte PDF de usuarios usa `reportlab`, incluido en `requirements.txt`.

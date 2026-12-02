@@ -1,0 +1,236 @@
+{% extends 'usuarios/empresa/base_empresa.html' %}
+{% load static %}
+
+{% block titulo %}Gestión de la empresa{% endblock %}
+{% block banda_titulo %}Gestión de la empresa{% endblock %}
+{% block banda_texto %}{% if empresa %}Administra los datos de {{ empresa.nombre_comercial }} y las solicitudes de vinculación.{% else %}Administra la información de tu empresa.{% endif %}{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{% static 'usuarios/perfil.css' %}">
+<link rel="stylesheet" href="{% static 'usuarios/registro.css' %}">
+<link rel="stylesheet" href="{% static 'usuarios/gestion_empresa.css' %}">
+{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+
+    {% if not empresa %}
+        <section class="perfil-card ge-card ge-sin">
+            <div class="ge-avatar ge-avatar-vacio"><svg viewBox="0 0 24 24"><path d="M4 21V5l9-2v18M13 9h7v12M8 8h1M8 12h1M8 16h1M16 13h1M16 17h1M3 21h18"/></svg></div>
+            <div class="perfil-id">
+                <h2>Sin empresa vinculada</h2>
+                <p class="ge-razon">Tu cuenta no está vinculada a una empresa activa. Contacta a un administrador.</p>
+            </div>
+        </section>
+        {% for m in messages %}
+            <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+        {% endfor %}
+    {% else %}
+
+    <section class="perfil-card ge-card">
+        <div class="ge-avatar">{{ empresa.nombre_comercial|slice:":2"|upper }}</div>
+        <div class="perfil-id">
+            <h2>{{ empresa.nombre_comercial }}</h2>
+            <p class="ge-razon">{{ empresa.razon_social }}</p>
+            <div class="chips-perfil">
+                {% if empresa.activa %}<span class="chip on">Activa</span>{% else %}<span class="chip off">Inactiva</span>{% endif %}
+                <span class="chip rol">NIT {{ empresa.nit }}</span>
+                <span class="chip off">{{ empresa.ciudad }}, {{ empresa.departamento }}</span>
+            </div>
+        </div>
+
+        {% if resumen or puede_responder and total_pendientes %}
+        <div class="ge-lado">
+            {% if resumen %}
+            <div class="ge-stats">
+                <div class="ge-stat"><b>{{ resumen.ofertas }}</b><span>Ofertas</span></div>
+                <div class="ge-stat"><b>{{ resumen.activas }}</b><span>Activas</span></div>
+                <div class="ge-stat"><b>{{ resumen.postulaciones }}</b><span>Postulaciones</span></div>
+            </div>
+            {% endif %}
+            {% if puede_responder and total_pendientes %}
+                <a href="#solicitudes" class="btn btn-primary">Revisar {{ total_pendientes }} solicitud{{ total_pendientes|pluralize:"es" }}</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+
+    {% for m in messages %}
+        <div class="msg {{ m.tags }}" role="status">{{ m }}</div>
+    {% endfor %}
+
+    {% if not puede_responder %}
+        <div class="msg">Las solicitudes de vinculación las gestiona el representante principal de la empresa.</div>
+    {% endif %}
+
+    <div class="ge-cuerpo{% if not puede_responder and not representantes %} solo{% endif %}">
+
+        <form method="post" class="panel ge-form" id="form-empresa" data-errores="{{ form.errors|yesno:'true,false' }}">
+            {% csrf_token %}
+            <div class="panel-cab">
+                <div><h2>Datos de la empresa</h2><p>Información visible para los aspirantes</p></div>
+            </div>
+
+            {% if form.errors %}
+                <div class="msg error" role="alert" style="margin: 0 24px 6px">Revisa los campos marcados e inténtalo de nuevo.</div>
+            {% endif %}
+
+            <div class="ge-nit">
+                <span class="ge-etiqueta">NIT</span>
+                <div class="ge-bloqueado">
+                    <b>{{ empresa.nit }}</b>
+                    <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+                </div>
+                <small>El NIT identifica a la empresa y no se puede modificar.</small>
+            </div>
+
+            <div class="grid-form">
+                {% for campo in form %}
+                <div class="campo{% if campo.name in form.completos %} completo{% endif %}{% if campo.errors %} con-error{% endif %}">
+                    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                    {{ campo }}
+                    {% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="ge-acc">
+                <span class="ge-estado" id="ge-estado">Sin cambios</span>
+                <button type="button" class="btn btn-outline" id="btn-descartar" hidden>Descartar</button>
+                <button type="submit" class="btn btn-primary" id="btn-guardar">Guardar cambios</button>
+            </div>
+        </form>
+
+        {% if puede_responder or representantes %}
+        <div class="col">
+
+            {% if puede_responder %}
+            <section class="panel" id="solicitudes">
+                <div class="panel-cab">
+                    <div><h2>Solicitudes de vinculación</h2><p>Personas que quieren unirse a tu empresa</p></div>
+                    <span class="contador">{{ total_pendientes }}</span>
+                </div>
+                {% for s in solicitudes %}
+                <article class="ge-sol">
+                    <div class="ge-sol-top">
+                        <div class="av redondo">{{ s.usuario.primer_nombre|slice:":1" }}{{ s.usuario.primer_apellido|slice:":1" }}</div>
+                        <div class="info">
+                            <b>{{ s.usuario.get_full_name }}</b>
+                            <span>{{ s.cargo }}</span>
+                            <small>{{ s.fecha_solicitud|date:"j M Y" }}</small>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" data-ver-solicitud="{{ s.pk }}">Ver datos</button>
+                    </div>
+                    <form method="post" action="{% url 'empresa_solicitud_responder' s.pk %}" class="ge-resp">
+                        {% csrf_token %}
+                        <button type="submit" name="accion" value="aprobar" class="btn btn-primary btn-sm">Aprobar</button>
+                        <button type="submit" name="accion" value="rechazar" class="btn btn-outline btn-sm btn-aviso">Rechazar</button>
+                    </form>
+                </article>
+                {% empty %}
+                <div class="ge-vacio-sol">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>
+                    <b>No hay solicitudes pendientes</b>
+                    <span>Cuando alguien pida vincularse a tu empresa, su solicitud aparecerá aquí.</span>
+                </div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+            {% if representantes %}
+            <section class="panel">
+                <div class="panel-cab">
+                    <div><h2>Representantes</h2><p>Cuentas vinculadas a la empresa</p></div>
+                </div>
+                {% for r in representantes %}
+                <div class="fila">
+                    <div class="av redondo">{{ r.usuario.primer_nombre|slice:":1" }}{{ r.usuario.primer_apellido|slice:":1" }}</div>
+                    <div class="info">
+                        <b>{{ r.usuario.primer_nombre }} {{ r.usuario.primer_apellido }}</b>
+                        <span>{{ r.cargo }}</span>
+                    </div>
+                    {% if r.usuario_id == user.pk %}<div class="der"><span class="estado on">Tú</span></div>{% endif %}
+                </div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+        </div>
+        {% endif %}
+    </div>
+
+    {% for s in solicitudes %}
+    <dialog id="sol-{{ s.pk }}" class="modal">
+        <div class="ms-cab">
+            <div class="av redondo">{{ s.usuario.primer_nombre|slice:":1" }}{{ s.usuario.primer_apellido|slice:":1" }}</div>
+            <div class="info">
+                <h2>{{ s.usuario.get_full_name }}</h2>
+                <span>Solicita vincularse como <b>{{ s.cargo }}</b></span>
+            </div>
+        </div>
+        <dl class="datos">
+            <div><dt>Documento</dt><dd>{{ s.usuario.get_tipo_documento_display }} {{ s.usuario.numero_documento }}</dd></div>
+            <div><dt>Correo</dt><dd>{{ s.usuario.email }}</dd></div>
+            <div><dt>Teléfono</dt><dd>{{ s.usuario.telefono }}</dd></div>
+            <div><dt>Dirección</dt><dd>{{ s.usuario.direccion }}</dd></div>
+            <div class="completo"><dt>Fecha de la solicitud</dt><dd>{{ s.fecha_solicitud|date:"j \d\e F \d\e Y, H:i" }}</dd></div>
+        </dl>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" data-cerrar>Cerrar</button>
+            <form method="post" action="{% url 'empresa_solicitud_responder' s.pk %}" class="ms-resp">
+                {% csrf_token %}
+                <button type="submit" name="accion" value="rechazar" class="btn btn-outline btn-aviso">Rechazar</button>
+                <button type="submit" name="accion" value="aprobar" class="btn btn-primary">Aprobar</button>
+            </form>
+        </div>
+    </dialog>
+    {% endfor %}
+
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    /* Ventanas con los datos del solicitante */
+    document.querySelectorAll('[data-ver-solicitud]').forEach(function (boton) {
+        boton.addEventListener('click', function () {
+            var dialogo = document.getElementById('sol-' + boton.dataset.verSolicitud);
+            if (dialogo) { dialogo.showModal(); }
+        });
+    });
+    document.querySelectorAll('dialog.modal').forEach(function (d) {
+        d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+        d.querySelectorAll('[data-cerrar]').forEach(function (b) {
+            b.addEventListener('click', function () { d.close(); });
+        });
+    });
+
+    /* Formulario de la empresa: avisa de los cambios y permite descartarlos */
+    var form = document.getElementById('form-empresa');
+    if (form) {
+        var guardar = document.getElementById('btn-guardar');
+        var descartar = document.getElementById('btn-descartar');
+        var estado = document.getElementById('ge-estado');
+        var conErrores = form.dataset.errores === 'true';
+
+        function firma() {
+            return JSON.stringify(Array.from(new FormData(form).entries())
+                .filter(function (par) { return par[0] !== 'csrfmiddlewaretoken'; }));
+        }
+        var base = firma();
+
+        function revisar() {
+            var cambio = firma() !== base;
+            guardar.disabled = !cambio && !conErrores;
+            descartar.hidden = !cambio;
+            estado.textContent = cambio ? 'Hay cambios sin guardar' : 'Sin cambios';
+            estado.classList.toggle('cambios', cambio);
+        }
+        form.addEventListener('input', revisar);
+        form.addEventListener('change', revisar);
+        descartar.addEventListener('click', function () { form.reset(); revisar(); });
+        revisar();
+    }
+</script>
+{% endblock %}

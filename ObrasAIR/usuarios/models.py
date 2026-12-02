@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 
@@ -92,10 +94,14 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
         return f'{self.get_full_name()} ({self.rol})'
 
 
+def ruta_hoja_vida(instance, filename):
+    return f'hojas_vida/{instance.usuario_id}/{uuid.uuid4().hex}.pdf'
+
+
 class HojaVida(models.Model):
     usuario = models.OneToOneField(Usuario, on_delete=models.CASCADE,
-                                    related_name='hoja_vida', db_column='id_usuario')
-    archivo = models.FileField(upload_to='hojas_vida/', db_column='ruta_archivo')
+                                   related_name='hoja_vida', db_column='id_usuario')
+    archivo = models.FileField(upload_to=ruta_hoja_vida, max_length=250, db_column='ruta_archivo')
     nombre_archivo = models.CharField(max_length=150)
     fecha_subida = models.DateTimeField(auto_now_add=True)
 

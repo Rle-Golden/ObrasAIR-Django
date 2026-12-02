@@ -1,0 +1,104 @@
+{% extends 'usuarios/admin/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}{{ empresa.nombre_comercial }}{% endblock %}
+{% block banda_titulo %}{{ empresa.nombre_comercial }}{% endblock %}
+{% block banda_texto %}Datos registrados por la empresa.{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'usuarios/gestion.css' %}">{% endblock %}
+
+{% block contenido %}
+<div class="wrap">
+    <div class="detalle">
+
+        <section class="panel">
+            <div class="panel-cab">
+                <div><h2>Datos de la empresa</h2><p>Solo consulta: los modifica su representante</p></div>
+                <a href="{% url 'admin_empresas' %}" class="ver">Volver al listado</a>
+            </div>
+            <dl class="datos">
+                <div><dt>Nombre comercial</dt><dd>{{ empresa.nombre_comercial }}</dd></div>
+                <div><dt>NIT</dt><dd>{{ empresa.nit }}</dd></div>
+                <div class="completo"><dt>Razón social</dt><dd>{{ empresa.razon_social }}</dd></div>
+                <div><dt>Departamento</dt><dd>{{ empresa.departamento }}</dd></div>
+                <div><dt>Ciudad</dt><dd>{{ empresa.ciudad }}</dd></div>
+                <div><dt>Teléfono</dt><dd>{{ empresa.telefono }}</dd></div>
+                <div><dt>Correo</dt><dd>{{ empresa.email }}</dd></div>
+                <div class="completo"><dt>Dirección</dt><dd>{{ empresa.direccion }}</dd></div>
+                <div><dt>Estado</dt><dd>{% if empresa.activa %}<span class="estado on">Activa</span>{% else %}<span class="estado off">Inactiva</span>{% endif %}</dd></div>
+            </dl>
+        </section>
+
+        <div class="col">
+            <section class="panel">
+                <div class="panel-cab"><div><h2>Representantes</h2><p>Cuentas vinculadas a la empresa</p></div></div>
+                {% for r in representantes %}
+                <div class="fila">
+                    <div class="av redondo">{{ r.usuario.primer_nombre|slice:":1" }}{{ r.usuario.primer_apellido|slice:":1" }}</div>
+                    <div class="info">
+                        <b>{{ r.usuario.primer_nombre }} {{ r.usuario.primer_apellido }}</b>
+                        <span>{{ r.cargo }}</span>
+                        <span>{{ r.usuario.email }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="vacio">Esta empresa no tiene representantes.</p>
+                {% endfor %}
+            </section>
+
+            <section class="panel">
+                <div class="panel-cab"><div><h2>Actividad</h2><p>Resumen de la empresa</p></div></div>
+                <div class="dato"><span>Ofertas publicadas</span><b>{{ n_ofertas }}</b></div>
+                <div class="dato"><span>Postulaciones recibidas</span><b>{{ n_postulaciones }}</b></div>
+            </section>
+
+            <button type="button" class="btn btn-outline btn-aviso btn-eliminar-empresa" id="btn-eliminar">Eliminar empresa</button>
+        </div>
+    </div>
+
+    <section class="panel tabla-panel">
+        <div class="panel-cab"><div><h2>Ofertas publicadas</h2><p>Del más reciente al más antiguo</p></div></div>
+        <div class="tabla-wrap">
+            <table class="tabla tabla-corta">
+                <thead>
+                    <tr><th>Oferta</th><th>Jornada</th><th>Contrato</th><th>Publicada</th><th class="num">Postulaciones</th><th>Estado</th></tr>
+                </thead>
+                <tbody>
+                    {% for o in ofertas %}
+                    <tr>
+                        <td><b>{{ o.nombre }}</b><small>${{ o.salario|floatformat:"0g" }} / mes</small></td>
+                        <td>{{ o.get_jornada_display }}</td>
+                        <td>{{ o.get_tipo_contrato_display }}</td>
+                        <td>{{ o.fecha_creacion|date:"j M Y" }}</td>
+                        <td class="num">{{ o.n_post }}</td>
+                        <td>{% if o.activa %}<span class="estado on">Activa</span>{% else %}<span class="estado off">Inactiva</span>{% endif %}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="vacio-tabla">Esta empresa aún no ha publicado ofertas.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<dialog id="modal-eliminar" class="modal">
+    <form method="post" action="{% url 'admin_empresa_eliminar' empresa.id %}">
+        {% csrf_token %}
+        <h2>¿Eliminar {{ empresa.nombre_comercial }}?</h2>
+        <p>Se eliminará de forma permanente junto con sus {{ n_ofertas }} oferta{{ n_ofertas|pluralize }} y {{ n_postulaciones }} postulación{{ n_postulaciones|pluralize:"es" }}. Las cuentas de sus representantes no se eliminan. Esta acción no se puede deshacer.</p>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" id="eliminar-cancelar">Cancelar</button>
+            <button type="submit" class="btn btn-peligro">Sí, eliminar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block js %}
+<script>
+    var modal = document.getElementById('modal-eliminar');
+    document.getElementById('btn-eliminar').addEventListener('click', function () { modal.showModal(); });
+    document.getElementById('eliminar-cancelar').addEventListener('click', function () { modal.close(); });
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });
+</script>
+{% endblock %}
