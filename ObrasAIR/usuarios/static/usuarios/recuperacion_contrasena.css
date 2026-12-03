@@ -1,0 +1,78 @@
+.recuperacion-card {
+	position: relative;
+	z-index: 1;
+	width: min(540px, 100%);
+	padding: 42px;
+	border-radius: 24px;
+	background: var(--white);
+	box-shadow: var(--shadow-lg);
+}
+
+.recuperacion-card h1 {
+	margin: 0 0 8px;
+	color: var(--navy);
+	font-size: 34px;
+	line-height: 1.12;
+}
+
+.recuperacion-card .sub {
+	margin-bottom: 22px;
+	line-height: 1.55;
+}
+
+.recuperacion-volver {
+	display: inline-block;
+	margin-bottom: 22px;
+	color: var(--blue-deep);
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.recuperacion-volver:hover {
+	text-decoration: underline;
+}
+
+.recuperacion-card .campo {
+	margin-bottom: 18px;
+}
+
+.recuperacion-card .enviar {
+	display: grid;
+	width: 100%;
+	min-height: 50px;
+	place-items: center;
+	text-align: center;
+	text-decoration: none;
+}
+
+.recuperacion-card .error-campo {
+	color: #B91C1C;
+	font-size: 13px;
+}
+
+.recuperacion-card .ayuda-campo,
+.recuperacion-nota {
+	color: var(--text-mid);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.recuperacion-nota {
+	margin: 0 0 22px;
+}
+
+.recuperacion-card .pie {
+	margin: 22px 0 0;
+}
+
+@media (max-width: 560px) {
+	.recuperacion-card {
+		padding: 30px 24px;
+		border-radius: 20px;
+	}
+
+	.recuperacion-card h1 {
+		font-size: 30px;
+	}
+}

@@ -59,8 +59,11 @@ de obra, electricistas, plomeros, soldadores, obreros y demás oficios.
    ```bash
    python -m venv venv
 
-   # Windows
-   venv\Scripts\activate
+   # Windows PowerShell
+   .\venv\Scripts\Activate.ps1
+
+   # Windows CMD
+   venv\Scripts\activate.bat
 
    # Linux / macOS
    source venv/bin/activate
@@ -94,8 +97,10 @@ de obra, electricistas, plomeros, soldadores, obreros y demás oficios.
 
    ```bash
    # Opción A: script incluido (DESTRUCTIVO: borra y recrea la base)
+   # Ejecuta desde la raíz del repositorio:
    cd ObrasAIR
    python reset_db.py
+   cd ..
    ```
 
    ```sql
@@ -103,7 +108,7 @@ de obra, electricistas, plomeros, soldadores, obreros y demás oficios.
    CREATE DATABASE obras_air CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
 
-6. Aplica las migraciones (desde la carpeta que contiene `manage.py`):
+6. Entra a la carpeta que contiene `manage.py` y aplica las migraciones:
 
    ```bash
    cd ObrasAIR
@@ -118,13 +123,50 @@ de obra, electricistas, plomeros, soldadores, obreros y demás oficios.
    python manage.py createsuperuser
    ```
 
-8. Inicia el servidor:
+8. Configura Gmail API para habilitar el envío de correos de recuperación. Esto
+   se requiere en la misma terminal desde la que ejecutarás Django. Sigue la
+   [guía de configuración de Gmail API](RECUPERACION_CONTRASENA_GMAIL_API.md)
+   para crear el cliente OAuth y obtener el refresh token.
+
+   En PowerShell:
+
+   ```powershell
+   $env:GMAIL_API_CLIENT_ID = "TU_ID_DE_CLIENTE"
+   $env:GMAIL_API_CLIENT_SECRET = "TU_SECRETO_DE_CLIENTE"
+   $env:GMAIL_API_REFRESH_TOKEN = "TU_REFRESH_TOKEN"
+   $env:DEFAULT_FROM_EMAIL = "Obras AIR <obrasair3@gmail.com>"
+   ```
+
+   En CMD:
+
+   ```cmd
+   set "GMAIL_API_CLIENT_ID=TU_ID_DE_CLIENTE"
+   set "GMAIL_API_CLIENT_SECRET=TU_SECRETO_DE_CLIENTE"
+   set "GMAIL_API_REFRESH_TOKEN=TU_REFRESH_TOKEN"
+   set "DEFAULT_FROM_EMAIL=Obras AIR <obrasair3@gmail.com>"
+   ```
+
+   No guardes estas credenciales en el código ni las compartas. Las variables
+   deben estar configuradas en la misma terminal que inicia el servidor. Sin
+   ellas, el proyecto puede iniciar, pero el envío de recuperación fallará.
+
+9. Inicia el servidor desde `ObrasAIR/`:
 
    ```bash
    python manage.py runserver
    ```
 
-9. Abre <http://127.0.0.1:8000/> en el navegador.
+   Si el entorno virtual no está activado, usa desde esa carpeta:
+
+   ```powershell
+   & "..\venv\Scripts\python.exe" manage.py runserver
+   ```
+
+   Para usar otro puerto, por ejemplo `8001`, ejecuta
+   `python manage.py runserver 8001`.
+
+10. Abre <http://127.0.0.1:8000/> (o el puerto que hayas indicado) en el
+    navegador.
 
 > ⚠️ Todos los comandos de `manage.py` se ejecutan **dentro de la carpeta
 > `ObrasAIR/`**, no en la raíz del repositorio.
@@ -193,6 +235,8 @@ proyecto, consulta [`AGENTS.md`](AGENTS.md).
   aprobar/rechazar solicitudes de vínculo).
 - Django admin para empresas, representantes, ofertas, postulaciones y
   solicitudes de vínculo.
+- Recuperación de contraseña mediante Gmail API y OAuth 2.0. Requiere configurar
+  las variables de entorno indicadas en la guía.
 
 **Pendiente**
 
@@ -200,9 +244,8 @@ proyecto, consulta [`AGENTS.md`](AGENTS.md).
   empresa.
 - Página "mis postulaciones" del aspirante (hoy solo el resumen del inicio).
 - Gestión del estado de las postulaciones por parte de la empresa.
-- Recuperación de contraseña, páginas legales y algunos enlaces del panel/footer.
+- Páginas legales y algunos enlaces del panel/footer.
 - Notificación por correo de las solicitudes (hoy solo badge y bandeja in-app).
-- Pruebas automatizadas (los `tests.py` están vacíos).
 
 ## Comandos útiles
 
@@ -215,6 +258,14 @@ python manage.py migrate        # Aplica migraciones
 python manage.py showmigrations # Lista el estado de las migraciones
 python manage.py test           # Ejecuta las pruebas
 python manage.py shell          # Consola interactiva de Django
+```
+
+En Windows, si no activaste `venv`, ejecuta el intérprete incluido en el
+repositorio:
+
+```powershell
+& "..\venv\Scripts\python.exe" manage.py check
+& "..\venv\Scripts\python.exe" manage.py test
 ```
 
 ## Notas

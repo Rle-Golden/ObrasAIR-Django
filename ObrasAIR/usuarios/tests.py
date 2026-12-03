@@ -1,14 +1,187 @@
+import base64
+import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError
+from urllib.parse import parse_qs
 
-from django.core.exceptions import ValidationError
+from django.core import mail
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.contrib.messages.storage.fallback import FallbackStorage
-from django.test import SimpleTestCase
+from django.core.mail import EmailMessage
 from django.test import RequestFactory
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
-from .forms import RegistroForm
+from .email_backends import GmailAPIEmailBackend, GmailAPIError
+from .forms import RecuperarContrasenaForm, RegistroForm
+from .models import Usuario
 from .views import EmpresaGestionView, SoloAspiranteMixin, SoloRepresentanteMixin
+
+
+class GmailAPIEmailBackendTests(SimpleTestCase):
+    class Respuesta:
+        def __init__(self, contenido):
+            self.contenido = contenido
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return self.contenido
+
+    @override_settings(
+        GMAIL_API_CLIENT_ID='cliente-prueba',
+        GMAIL_API_CLIENT_SECRET='secreto-prueba',
+        GMAIL_API_REFRESH_TOKEN='refresh-prueba',
+        GMAIL_API_TIMEOUT=20,
+    )
+    def test_envia_correo_usando_oauth_y_gmail_api(self):
+        respuestas = [
+            self.Respuesta(b'{"access_token":"token-prueba"}'),
+            self.Respuesta(b'{"id":"mensaje-prueba"}'),
+        ]
+        mensaje = EmailMessage(
+            'Restablecer acceso',
+            'Abre el enlace para cambiar tu contraseña.',
+            'ObrasAIR <obrasair3@gmail.com>',
+            ['aspirante@example.com'],
+        )
+
+        with patch('usuarios.email_backends.urlopen', side_effect=respuestas) as solicitar:
+            enviados = GmailAPIEmailBackend().send_messages([mensaje])
+
+        self.assertEqual(enviados, 1)
+        self.assertEqual(
+            solicitar.call_count,
+            2,
+        )
+        solicitud_token = solicitar.call_args_list[0].args[0]
+        solicitud_correo = solicitar.call_args_list[1].args[0]
+        self.assertEqual(
+            solicitud_token.full_url,
+            'https://oauth2.googleapis.com/token',
+        )
+        self.assertEqual(
+            parse_qs(solicitud_token.data.decode()),
+            {
+                'client_id': ['cliente-prueba'],
+                'client_secret': ['secreto-prueba'],
+                'refresh_token': ['refresh-prueba'],
+                'grant_type': ['refresh_token'],
+            },
+        )
+        self.assertEqual(
+            solicitud_correo.full_url,
+            'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+        )
+        self.assertEqual(
+            solicitud_correo.get_header('Authorization'),
+            'Bearer token-prueba',
+        )
+        raw = json.loads(solicitud_correo.data.decode())['raw']
+        correo_mime = base64.urlsafe_b64decode(
+            raw + '=' * (-len(raw) % 4)
+        )
+        self.assertIn(b'From: ObrasAIR <obrasair3@gmail.com>', correo_mime)
+        self.assertIn(b'To: aspirante@example.com', correo_mime)
+        self.assertIn(b'Subject: Restablecer acceso', correo_mime)
+        self.assertIn(
+            'cambiar tu contraseña'.encode('utf-8'),
+            correo_mime,
+        )
+
+    @override_settings(
+        GMAIL_API_CLIENT_ID='',
+        GMAIL_API_CLIENT_SECRET='',
+        GMAIL_API_REFRESH_TOKEN='',
+    )
+    def test_falla_explicitamente_si_no_hay_credenciales(self):
+        mensaje = EmailMessage(
+            'Restablecer acceso',
+            'Contenido',
+            'ObrasAIR <obrasair3@gmail.com>',
+            ['aspirante@example.com'],
+        )
+
+        with self.assertRaises(ImproperlyConfigured):
+            GmailAPIEmailBackend().send_messages([mensaje])
+
+    @override_settings(
+        GMAIL_API_CLIENT_ID='cliente-prueba',
+        GMAIL_API_CLIENT_SECRET='secreto-prueba',
+        GMAIL_API_REFRESH_TOKEN='refresh-prueba',
+        GMAIL_API_TIMEOUT=20,
+    )
+    def test_expone_los_errores_de_autorizacion_de_google(self):
+        error = HTTPError(
+            'https://oauth2.googleapis.com/token',
+            401,
+            'Forbidden',
+            None,
+            None,
+        )
+        mensaje = EmailMessage(
+            'Restablecer acceso',
+            'Contenido',
+            'ObrasAIR <obrasair3@gmail.com>',
+            ['aspirante@example.com'],
+        )
+
+        with patch('usuarios.email_backends.urlopen', side_effect=error):
+            with self.assertRaisesRegex(GmailAPIError, 'HTTP 401'):
+                GmailAPIEmailBackend().send_messages([mensaje])
+
+
+@override_settings(
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    DEFAULT_FROM_EMAIL='ObrasAIR <obrasair3@gmail.com>',
+)
+class RecuperacionContrasenaTests(TestCase):
+    def setUp(self):
+        self.email = 'aspirante@example.com'
+        Usuario.objects.create_user(
+            email=self.email,
+            password='Clave-segura-123!',
+            tipo_documento=Usuario.TipoDocumento.CC,
+            numero_documento=123456789,
+            primer_nombre='Ana',
+            primer_apellido='Prueba',
+            telefono=3005550101,
+            direccion='Calle 10 # 20-30',
+        )
+
+    def test_envia_enlace_de_un_solo_uso_al_correo_registrado(self):
+        form = RecuperarContrasenaForm(data={'email': self.email})
+        self.assertTrue(form.is_valid())
+
+        form.save(
+            domain_override='obrasair.test',
+            use_https=True,
+            email_template_name='usuarios/password_reset_email.txt',
+            subject_template_name='usuarios/password_reset_subject.txt',
+        )
+
+        self.assertEqual(len(mail.outbox), 1)
+        correo = mail.outbox[0]
+        self.assertEqual(correo.to, [self.email])
+        self.assertEqual(correo.from_email, 'ObrasAIR <obrasair3@gmail.com>')
+        self.assertIn('https://obrasair.test/recuperar-contrasena/', correo.body)
+
+    def test_no_envia_correo_si_la_cuenta_no_existe(self):
+        form = RecuperarContrasenaForm(data={'email': 'inexistente@example.com'})
+        self.assertTrue(form.is_valid())
+
+        form.save(
+            domain_override='obrasair.test',
+            email_template_name='usuarios/password_reset_email.txt',
+            subject_template_name='usuarios/password_reset_subject.txt',
+        )
+
+        self.assertEqual(mail.outbox, [])
 
 
 class ValidacionRegistroTests(SimpleTestCase):

@@ -1,5 +1,6 @@
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.views import LogoutView
-from django.urls import path
+from django.urls import path, reverse_lazy
 
 from .views import (
     AdminIndexView,
@@ -31,11 +32,46 @@ from .views import (
     UsuariosAdminView,
     UsuariosPdfView,
 )
+from .forms import CambiarContrasenaForm, RecuperarContrasenaForm
 
 urlpatterns = [
     path('', IndexView, name='inicio'),
     path('iniciar-sesion/', InicioSesionView.as_view(), name='login'),
     path('cerrar-sesion/', LogoutView.as_view(), name='logout'),
+    path(
+        'recuperar-contrasena/',
+        auth_views.PasswordResetView.as_view(
+            form_class=RecuperarContrasenaForm,
+            template_name='usuarios/password_reset_form.html',
+            email_template_name='usuarios/password_reset_email.txt',
+            subject_template_name='usuarios/password_reset_subject.txt',
+            success_url=reverse_lazy('password_reset_done'),
+        ),
+        name='password_reset',
+    ),
+    path(
+        'recuperar-contrasena/enviado/',
+        auth_views.PasswordResetDoneView.as_view(
+            template_name='usuarios/password_reset_done.html',
+        ),
+        name='password_reset_done',
+    ),
+    path(
+        'recuperar-contrasena/<uidb64>/<token>/',
+        auth_views.PasswordResetConfirmView.as_view(
+            form_class=CambiarContrasenaForm,
+            template_name='usuarios/password_reset_confirm.html',
+            success_url=reverse_lazy('password_reset_complete'),
+        ),
+        name='password_reset_confirm',
+    ),
+    path(
+        'recuperar-contrasena/completado/',
+        auth_views.PasswordResetCompleteView.as_view(
+            template_name='usuarios/password_reset_complete.html',
+        ),
+        name='password_reset_complete',
+    ),
     path('registro/', RegistroView.as_view(), name='registro'),
     path('registro/comprobar-nit/', ComprobarNitView.as_view(), name='comprobar_nit'),
     path('ofertas/<int:pk>/postular/', PostularView.as_view(), name='postular'),

@@ -757,9 +757,9 @@ class EmpresaGestionView(SoloRepresentanteMixin, View):
         solicitudes = []
         if puede:
             solicitudes = list(SolicitudVinculo.objects
-                               .filter(empresa=empresa, estado=SolicitudVinculo.Estado.PENDIENTE)
-                               .select_related('usuario')
-                               .order_by('fecha_solicitud'))
+                                .filter(empresa=empresa, estado=SolicitudVinculo.Estado.PENDIENTE)
+                                .select_related('usuario')
+                                .order_by('fecha_solicitud'))
 
         formulario = form if form is not None else EmpresaForm(instance=empresa)
         if not puede:

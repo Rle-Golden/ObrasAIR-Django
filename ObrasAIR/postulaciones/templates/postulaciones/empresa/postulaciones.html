@@ -6,7 +6,7 @@
 {% block banda_texto %}Revisa a los aspirantes de cada oferta, consulta su hoja de vida y actualiza su estado.{% endblock %}
 {% block css %}
 <link rel="stylesheet" href="{% static 'usuarios/gestion.css' %}">
-<link rel="stylesheet" href="{% static 'usuarios/empresa_postulaciones.css' %}">
+<link rel="stylesheet" href="{% static 'postulaciones/empresa_postulaciones.css' %}">
 {% endblock %}
 
 {% block contenido %}
@@ -21,88 +21,84 @@
             </p>
             <div class="filtros-acc">
                 <a href="{% url 'empresa_postulaciones' %}" class="btn btn-outline">Limpiar filtros</a>
-                <a href="{% url 'empresa_postulaciones_pdf' %}{% if qs %}?{{ qs }}{% endif %}" class="btn btn-outline btn-pdf" target="_blank" rel="noopener">Reporte de postulaciones</a>
-                <a href="{% url 'empresa_ofertas_pdf' %}{% if qs %}?{{ qs }}{% endif %}" class="btn btn-primary btn-pdf" target="_blank" rel="noopener">Reporte de ofertas con postulados</a>
+                <a href="{% url 'empresa_postulaciones_pdf' %}{% if qs %}?{{ qs }}{% endif %}"
+                   class="btn btn-primary btn-sm btn-reporte-oferta"
+                   target="_blank" rel="noopener"
+                   aria-label="Generar reporte de postulaciones"
+                   title="Generar reporte de postulaciones">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M7 3h7l5 5v13H7z"></path>
+                        <path d="M14 3v5h5M9 13h8M9 17h8"></path>
+                    </svg>
+                    Reporte de postulaciones
+                </a>
             </div>
         </div>
 
-        <form class="filtros-form filtros-emp" method="get">
-            <div class="field">
-                <label for="q">Buscar</label>
-                <input id="q" name="q" type="search" value="{{ f.q }}" placeholder="Aspirante, correo, documento u oferta">
+        <form class="filtros-form filtros-emp{% if empresas|length > 1 %} con-filtro-empresa{% endif %}" method="get">
+            <div class="filtros-busqueda">
+                <div class="field">
+                    <label for="q">Buscar</label>
+                    <input id="q" name="q" type="search" value="{{ f.q }}" placeholder="Aspirante, correo, documento u oferta">
+                </div>
+                <button class="btn btn-primary btn-buscar" type="submit">Buscar</button>
             </div>
-            <div class="field">
-                <label for="estado">Estado</label>
-                <select id="estado" name="estado" data-autoenvio>
-                    <option value="" {% if not f.estado %}selected{% endif %}>Todos</option>
-                    {% for valor, etiqueta in estados %}
-                    <option value="{{ valor }}" {% if f.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
-                    {% endfor %}
-                </select>
+            <div class="filtros-opciones">
+                <div class="field">
+                    <label for="estado">Estado</label>
+                    <select id="estado" name="estado" data-autoenvio>
+                        <option value="" {% if not f.estado %}selected{% endif %}>Todos</option>
+                        {% for valor, etiqueta in estados %}
+                        <option value="{{ valor }}" {% if f.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="oferta">Oferta</label>
+                    <select id="oferta" name="oferta" data-autoenvio>
+                        <option value="" {% if not f.oferta %}selected{% endif %}>Todas</option>
+                        {% for o in ofertas_filtro %}
+                        <option value="{{ o.pk }}" {% if f.oferta == o.pk|stringformat:"s" %}selected{% endif %}>{{ o.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% if empresas|length > 1 %}
+                <div class="field">
+                    <label for="empresa">Empresa</label>
+                    <select id="empresa" name="empresa" data-autoenvio>
+                        <option value="" {% if not f.empresa %}selected{% endif %}>Todas</option>
+                        {% for e in empresas %}
+                        <option value="{{ e.pk }}" {% if f.empresa == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.nombre_comercial }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+                <div class="field">
+                    <label for="vigencia">Vigencia de la oferta</label>
+                    <select id="vigencia" name="vigencia" data-autoenvio>
+                        <option value="" {% if not f.vigencia %}selected{% endif %}>Todas</option>
+                        <option value="abiertas" {% if f.vigencia == 'abiertas' %}selected{% endif %}>Abiertas</option>
+                        <option value="cerradas" {% if f.vigencia == 'cerradas' %}selected{% endif %}>Cerradas</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="contrato">Contrato</label>
+                    <select id="contrato" name="contrato" data-autoenvio>
+                        <option value="" {% if not f.contrato %}selected{% endif %}>Todos</option>
+                        {% for valor, etiqueta in contratos %}
+                        <option value="{{ valor }}" {% if f.contrato == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="orden">Ordenar aspirantes</label>
+                    <select id="orden" name="orden" data-autoenvio>
+                        <option value="recientes" {% if f.orden == 'recientes' %}selected{% endif %}>Más recientes</option>
+                        <option value="antiguas" {% if f.orden == 'antiguas' %}selected{% endif %}>Más antiguas</option>
+                        <option value="nombre" {% if f.orden == 'nombre' %}selected{% endif %}>Nombre del aspirante</option>
+                    </select>
+                </div>
             </div>
-            <div class="field">
-                <label for="oferta">Oferta</label>
-                <select id="oferta" name="oferta" data-autoenvio>
-                    <option value="" {% if not f.oferta %}selected{% endif %}>Todas</option>
-                    {% for o in ofertas_filtro %}
-                    <option value="{{ o.pk }}" {% if f.oferta == o.pk|stringformat:"s" %}selected{% endif %}>{{ o.nombre }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            {% if empresas|length > 1 %}
-            <div class="field">
-                <label for="empresa">Empresa</label>
-                <select id="empresa" name="empresa" data-autoenvio>
-                    <option value="" {% if not f.empresa %}selected{% endif %}>Todas</option>
-                    {% for e in empresas %}
-                    <option value="{{ e.pk }}" {% if f.empresa == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.nombre_comercial }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            {% endif %}
-            <div class="field">
-                <label for="vigencia">Vigencia de la oferta</label>
-                <select id="vigencia" name="vigencia" data-autoenvio>
-                    <option value="" {% if not f.vigencia %}selected{% endif %}>Todas</option>
-                    <option value="abiertas" {% if f.vigencia == 'abiertas' %}selected{% endif %}>Abiertas</option>
-                    <option value="cerradas" {% if f.vigencia == 'cerradas' %}selected{% endif %}>Cerradas</option>
-                </select>
-            </div>
-            <div class="field">
-                <label for="jornada">Jornada</label>
-                <select id="jornada" name="jornada" data-autoenvio>
-                    <option value="" {% if not f.jornada %}selected{% endif %}>Todas</option>
-                    {% for valor, etiqueta in jornadas %}
-                    <option value="{{ valor }}" {% if f.jornada == valor %}selected{% endif %}>{{ etiqueta }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="field">
-                <label for="contrato">Contrato</label>
-                <select id="contrato" name="contrato" data-autoenvio>
-                    <option value="" {% if not f.contrato %}selected{% endif %}>Todos</option>
-                    {% for valor, etiqueta in contratos %}
-                    <option value="{{ valor }}" {% if f.contrato == valor %}selected{% endif %}>{{ etiqueta }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="field">
-                <label for="desde">Postulados desde</label>
-                <input id="desde" name="desde" type="date" value="{{ f.desde }}">
-            </div>
-            <div class="field">
-                <label for="hasta">Postulados hasta</label>
-                <input id="hasta" name="hasta" type="date" value="{{ f.hasta }}">
-            </div>
-            <div class="field">
-                <label for="orden">Ordenar aspirantes</label>
-                <select id="orden" name="orden" data-autoenvio>
-                    <option value="recientes" {% if f.orden == 'recientes' %}selected{% endif %}>Más recientes</option>
-                    <option value="antiguas" {% if f.orden == 'antiguas' %}selected{% endif %}>Más antiguas</option>
-                    <option value="nombre" {% if f.orden == 'nombre' %}selected{% endif %}>Nombre del aspirante</option>
-                </select>
-            </div>
-            <button class="btn btn-primary btn-buscar" type="submit">Buscar</button>
         </form>
     </section>
 
@@ -150,7 +146,20 @@
                             <h2>{{ o.nombre }}</h2>
                             <p class="od-emp">{{ o.empresa.nombre_comercial }} · {{ o.empresa.ciudad }}, {{ o.empresa.departamento }}</p>
                         </div>
-                        {% if o.vigente %}<span class="estado on">Abierta</span>{% else %}<span class="estado off">Cerrada</span>{% endif %}
+                        <div class="od-cab-acciones">
+                            <a class="btn btn-primary btn-sm btn-reporte-oferta"
+                               href="{% url 'empresa_oferta_postulados_pdf' o.pk %}"
+                               target="_blank" rel="noopener"
+                               aria-label="Generar reporte de esta oferta y sus postulados"
+                               title="Generar reporte de esta oferta y sus postulados">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M7 3h7l5 5v13H7z"></path>
+                                    <path d="M14 3v5h5M9 13h8M9 17h8"></path>
+                                </svg>
+                                Reporte PDF
+                            </a>
+                            {% if o.vigente %}<span class="estado on">Abierta</span>{% else %}<span class="estado off">Cerrada</span>{% endif %}
+                        </div>
                     </header>
 
                     <div class="od-salario">${{ o.salario|floatformat:"0g" }} <small>/ mes</small></div>
@@ -170,42 +179,63 @@
                         <div class="postulados-cab">
                             <h3>Postulados ({{ o.postulados|length }})</h3>
                         </div>
-                        {% for p in o.postulados %}
-                        <div class="postulado">
-                            <div class="av redondo">{{ p.usuario.primer_nombre|slice:":1" }}{{ p.usuario.primer_apellido|slice:":1" }}</div>
-                            <div class="info">
-                                <b>{{ p.usuario.get_full_name }}</b>
-                                <span>Postulado el {{ p.fecha_postulacion|date:"j M Y" }} · Actualizado el {{ p.fecha_actualizacion|date:"j M Y" }}</span>
-                            </div>
-                            <span class="estado {{ p.chip }}">{{ p.get_estado_display }}</span>
-                            {% if p.consultable %}
-                            <div class="postulado-acc">
-                                <button type="button" class="btn btn-outline btn-sm" data-ver-perfil
-                                        data-nombre="{{ p.usuario.get_full_name }}"
-                                        data-oferta="{{ o.nombre }}"
-                                        data-doc="{{ p.usuario.get_tipo_documento_display }} {{ p.usuario.numero_documento }}"
-                                        data-email="{{ p.usuario.email }}"
-                                        data-tel="{{ p.usuario.telefono }}"
-                                        data-dir="{{ p.usuario.direccion }}"
-                                        data-estado="{{ p.get_estado_display }}"
-                                        data-cv="{% if p.tiene_cv %}{% url 'empresa_hoja_vida' p.pk %}{% endif %}">Ver perfil</button>
-                                {% if p.tiene_cv %}
-                                <a class="btn btn-outline btn-sm" href="{% url 'empresa_hoja_vida' p.pk %}" target="_blank" rel="noopener">Hoja de vida</a>
-                                {% else %}
-                                <span class="od-nota">Sin hoja de vida</span>
-                                {% endif %}
-                                <button type="button" class="btn btn-primary btn-sm" data-cambiar-estado
-                                        data-url="{% url 'empresa_postulacion_estado' p.pk %}"
-                                        data-nombre="{{ p.usuario.get_full_name }}"
-                                        data-actual="{{ p.estado }}">Cambiar estado</button>
-                            </div>
-                            {% else %}
-                            <span class="od-nota">El aspirante se retiró de esta oferta.</span>
-                            {% endif %}
+                        <div class="tabla-postulados-wrap">
+                            <table class="tabla-postulados">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Aspirante</th>
+                                        <th scope="col">Estado</th>
+                                        <th scope="col" class="col-acciones">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for p in o.postulados %}
+                                    <tr>
+                                        <td data-label="Aspirante">
+                                            <div class="postulado">
+                                                <div class="av redondo">{{ p.usuario.primer_nombre|slice:":1" }}{{ p.usuario.primer_apellido|slice:":1" }}</div>
+                                                <div class="info">
+                                                    <b>{{ p.usuario.get_full_name }}</b>
+                                                    <span>Postulado el {{ p.fecha_postulacion|date:"j M Y" }} · Actualizado el {{ p.fecha_actualizacion|date:"j M Y" }}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td data-label="Estado"><span class="estado {{ p.chip }}">{{ p.get_estado_display }}</span></td>
+                                        <td data-label="Acciones" class="col-acciones">
+                                            {% if p.consultable %}
+                                            <div class="postulado-acc">
+                                                <button type="button" class="btn btn-outline btn-sm" data-ver-perfil
+                                                        data-nombre="{{ p.usuario.get_full_name }}"
+                                                        data-oferta="{{ o.nombre }}"
+                                                        data-doc="{{ p.usuario.get_tipo_documento_display }} {{ p.usuario.numero_documento }}"
+                                                        data-email="{{ p.usuario.email }}"
+                                                        data-tel="{{ p.usuario.telefono }}"
+                                                        data-dir="{{ p.usuario.direccion }}"
+                                                        data-estado="{{ p.get_estado_display }}"
+                                                        data-cv="{% if p.tiene_cv %}{% url 'empresa_hoja_vida' p.pk %}{% endif %}">Ver perfil</button>
+                                                {% if p.tiene_cv %}
+                                                <a class="btn btn-outline btn-sm" href="{% url 'empresa_hoja_vida' p.pk %}" target="_blank" rel="noopener">Hoja de vida</a>
+                                                {% else %}
+                                                <span class="od-nota">Sin hoja de vida</span>
+                                                {% endif %}
+                                                <button type="button" class="btn btn-primary btn-sm" data-cambiar-estado
+                                                        data-url="{% url 'empresa_postulacion_estado' p.pk %}"
+                                                        data-nombre="{{ p.usuario.get_full_name }}"
+                                                        data-actual="{{ p.estado }}">Cambiar estado</button>
+                                            </div>
+                                            {% else %}
+                                            <span class="od-nota">El aspirante se retiró de esta oferta.</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr class="tabla-postulados-vacia">
+                                        <td colspan="3">{% if hay_filtros %}Ningún postulado coincide con los filtros.{% else %}Aún nadie se ha postulado a esta oferta.{% endif %}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
                         </div>
-                        {% empty %}
-                        <p class="od-nota">{% if hay_filtros %}Ningún postulado coincide con los filtros.{% else %}Aún nadie se ha postulado a esta oferta.{% endif %}</p>
-                        {% endfor %}
                     </section>
 
                     <details class="od-mas">
@@ -236,19 +266,31 @@
     </div>
 </div>
 
-<dialog id="modal-perfil" class="modal">
-    <h2 id="perfil-nombre"></h2>
-    <p id="perfil-oferta"></p>
-    <dl class="perfil-datos">
-        <div><dt>Documento</dt><dd id="perfil-doc"></dd></div>
-        <div><dt>Correo</dt><dd><a id="perfil-email"></a></dd></div>
-        <div><dt>Teléfono</dt><dd><a id="perfil-tel"></a></dd></div>
-        <div><dt>Dirección</dt><dd id="perfil-dir"></dd></div>
-        <div><dt>Estado en la oferta</dt><dd id="perfil-estado"></dd></div>
-    </dl>
-    <div class="modal-acc">
-        <button type="button" class="btn btn-outline" id="perfil-cerrar">Cerrar</button>
-        <a class="btn btn-primary" id="perfil-cv" target="_blank" rel="noopener" hidden>Ver hoja de vida</a>
+<dialog id="modal-perfil" class="modal modal-perfil" aria-labelledby="perfil-nombre">
+    <header class="perfil-modal-cab">
+        <button type="button" class="perfil-modal-cerrar" id="perfil-cerrar" aria-label="Cerrar perfil">&times;</button>
+        <div class="perfil-modal-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4"></circle>
+                <path d="M4 21a8 8 0 0 1 16 0"></path>
+            </svg>
+        </div>
+        <span class="perfil-modal-etiqueta">Perfil del aspirante</span>
+        <h2 id="perfil-nombre"></h2>
+        <p id="perfil-oferta"></p>
+    </header>
+    <div class="perfil-modal-cuerpo">
+        <dl class="perfil-datos">
+            <div><dt>Documento</dt><dd id="perfil-doc"></dd></div>
+            <div><dt>Estado en la oferta</dt><dd id="perfil-estado"></dd></div>
+            <div><dt>Correo</dt><dd><a id="perfil-email"></a></dd></div>
+            <div><dt>Teléfono</dt><dd><a id="perfil-tel"></a></dd></div>
+            <div><dt>Dirección</dt><dd id="perfil-dir"></dd></div>
+        </dl>
+        <div class="modal-acc">
+            <button type="button" class="btn btn-outline" id="perfil-cerrar-secundario">Cerrar</button>
+            <a class="btn btn-primary" id="perfil-cv" target="_blank" rel="noopener" hidden>Ver hoja de vida</a>
+        </div>
     </div>
 </dialog>
 
@@ -343,7 +385,9 @@
         });
     });
 
-    document.getElementById('perfil-cerrar').addEventListener('click', function () { modalPerfil.close(); });
+    document.querySelectorAll('#perfil-cerrar, #perfil-cerrar-secundario').forEach(function (btn) {
+        btn.addEventListener('click', function () { modalPerfil.close(); });
+    });
     document.getElementById('estado-cancelar').addEventListener('click', function () { modalEstado.close(); });
     [modalPerfil, modalEstado].forEach(function (m) {
         m.addEventListener('click', function (e) { if (e.target === m) m.close(); });

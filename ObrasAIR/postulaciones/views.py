@@ -8,7 +8,6 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import TemplateView
@@ -105,10 +104,7 @@ def _consultar_postulaciones_empresa(request):
         'oferta': get.get('oferta', ''),
         'empresa': get.get('empresa', ''),
         'vigencia': get.get('vigencia', ''),
-        'jornada': get.get('jornada', ''),
         'contrato': get.get('contrato', ''),
-        'desde': get.get('desde', ''),
-        'hasta': get.get('hasta', ''),
         'orden': get.get('orden', 'recientes'),
     }
 
@@ -145,22 +141,9 @@ def _consultar_postulaciones_empresa(request):
     elif f['vigencia'] == 'cerradas':
         postulaciones = postulaciones.exclude(oferta_abierta)
 
-    jornadas = dict(OfertaEmpleo.Jornada.choices)
     contratos = dict(OfertaEmpleo.Contrato.choices)
-    if f['jornada'] in jornadas:
-        postulaciones = postulaciones.filter(oferta__jornada=f['jornada'])
     if f['contrato'] in contratos:
         postulaciones = postulaciones.filter(oferta__tipo_contrato=f['contrato'])
-
-    for campo, lookup in (('desde', 'gte'), ('hasta', 'lte')):
-        try:
-            fecha = parse_date(f[campo]) if f[campo] else None
-        except ValueError:
-            fecha = None
-        if fecha:
-            postulaciones = postulaciones.filter(**{
-                f'fecha_postulacion__date__{lookup}': fecha,
-            })
 
     return empresas, ofertas, postulaciones, f, ahora
 
@@ -209,8 +192,9 @@ class EmpresaPostulacionesView(SoloRepresentanteMixin, TemplateView):
 
         params = self.request.GET.copy()
         params.pop('page', None)
-        filtros = ('q', 'estado', 'oferta', 'empresa', 'vigencia',
-                   'jornada', 'contrato', 'desde', 'hasta')
+        for campo in ('jornada', 'desde', 'hasta'):
+            params.pop(campo, None)
+        filtros = ('q', 'estado', 'oferta', 'empresa', 'vigencia', 'contrato')
         ctx.update(
             pagina=pagina,
             total=postulaciones.count(),
@@ -222,7 +206,6 @@ class EmpresaPostulacionesView(SoloRepresentanteMixin, TemplateView):
                 choice for choice in Postulacion.Estado.choices
                 if choice[0] in ESTADOS_EDITABLES_EMPRESA
             ],
-            jornadas=OfertaEmpleo.Jornada.choices,
             contratos=OfertaEmpleo.Contrato.choices,
             qs=params.urlencode(),
             hay_filtros=any(f[campo] for campo in filtros),
@@ -339,6 +322,244 @@ class EmpresaOfertasPdfView(SoloRepresentanteMixin, View):
             filas,
             'reporte_ofertas_postulados.pdf',
         )
+
+
+class EmpresaOfertaPostuladosPdfView(SoloRepresentanteMixin, View):
+    def get(self, request, pk):
+        empresas_usuario = Empresa.objects.filter(
+            representantes__usuario=request.user,
+            representantes__activo=True,
+            activa=True,
+        )
+        oferta = get_object_or_404(
+            OfertaEmpleo.objects.filter(empresa__in=empresas_usuario),
+            pk=pk,
+        )
+        postulaciones = list(
+            Postulacion.objects.filter(oferta=oferta)
+            .select_related('usuario', 'usuario__hoja_vida')
+            .order_by('usuario__primer_apellido', 'usuario__primer_nombre', 'pk')
+        )
+
+        buffer = BytesIO()
+        pagina = landscape(A4)
+        documento = SimpleDocTemplate(
+            buffer,
+            pagesize=pagina,
+            title=f'Reporte de oferta: {oferta.nombre}',
+            author='ObrasAIR',
+            leftMargin=1.4 * cm,
+            rightMargin=1.4 * cm,
+            topMargin=1.3 * cm,
+            bottomMargin=1.3 * cm,
+        )
+        titulo_estilo = ParagraphStyle(
+            'TituloReporteOferta',
+            fontName='Helvetica-Bold',
+            fontSize=19,
+            leading=23,
+            textColor=colors.HexColor('#0D1F3C'),
+            spaceAfter=4,
+        )
+        oferta_estilo = ParagraphStyle(
+            'NombreOfertaReporte',
+            fontName='Helvetica-Bold',
+            fontSize=13,
+            leading=16,
+            textColor=colors.HexColor('#1A3560'),
+        )
+        subtitulo_estilo = ParagraphStyle(
+            'SubtituloReporteOferta',
+            fontName='Helvetica',
+            fontSize=9,
+            leading=12,
+            textColor=colors.HexColor('#455A7A'),
+        )
+        seccion_estilo = ParagraphStyle(
+            'SeccionReporteOferta',
+            fontName='Helvetica-Bold',
+            fontSize=12,
+            leading=15,
+            textColor=colors.HexColor('#0D1F3C'),
+            spaceBefore=9,
+            spaceAfter=5,
+        )
+        etiqueta_estilo = ParagraphStyle(
+            'EtiquetaReporteOferta',
+            fontName='Helvetica-Bold',
+            fontSize=7.5,
+            leading=9,
+            textColor=colors.HexColor('#60738F'),
+        )
+        valor_tarjeta_estilo = ParagraphStyle(
+            'ValorTarjetaReporteOferta',
+            fontName='Helvetica-Bold',
+            fontSize=10,
+            leading=13,
+            textColor=colors.HexColor('#0D1F3C'),
+        )
+        detalle_estilo = ParagraphStyle(
+            'DetalleReporteOferta',
+            fontName='Helvetica',
+            fontSize=8.5,
+            leading=11,
+            textColor=colors.HexColor('#0D1F3C'),
+        )
+        celda_estilo = ParagraphStyle(
+            'CeldaAspiranteReporte',
+            fontName='Helvetica',
+            fontSize=7.5,
+            leading=9.5,
+            textColor=colors.HexColor('#0D1F3C'),
+        )
+        encabezado_estilo = ParagraphStyle(
+            'EncabezadoAspiranteReporte',
+            parent=celda_estilo,
+            fontName='Helvetica-Bold',
+            textColor=colors.white,
+        )
+
+        def parrafo(texto, estilo):
+            return Paragraph(escape(str(texto)), estilo)
+
+        def parrafo_multilinea(texto, estilo):
+            return Paragraph(escape(str(texto)).replace('\n', '<br/>'), estilo)
+
+        salario = '$' + f'{oferta.salario:,}'.replace(',', '.')
+        jornada = oferta.get_jornada_display()
+        if oferta.tiempo_horas:
+            jornada = f'{jornada} ({oferta.tiempo_horas} horas)'
+        datos_oferta = [
+            ('Salario mensual', f'{salario} / mes'),
+            ('Jornada', jornada),
+            ('Tipo de contrato', oferta.get_tipo_contrato_display()),
+            ('Dirección del puesto', oferta.direccion),
+            ('Fecha de publicación',
+             timezone.localtime(oferta.fecha_creacion).strftime('%d/%m/%Y')),
+            ('Cierre de postulaciones',
+             timezone.localtime(oferta.fecha_cierre).strftime('%d/%m/%Y')),
+        ]
+        ancho_disponible = pagina[0] - documento.leftMargin - documento.rightMargin
+        separacion_tarjetas = 0.2 * cm
+        ancho_tarjeta = (ancho_disponible - 2 * separacion_tarjetas) / 3
+
+        def tarjeta_dato(etiqueta, valor):
+            tarjeta = Table(
+                [[parrafo(etiqueta.upper(), etiqueta_estilo)],
+                 [parrafo(valor, valor_tarjeta_estilo)]],
+                colWidths=[ancho_tarjeta],
+            )
+            tarjeta.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#F5F8FC')),
+                ('BOX', (0, 0), (-1, -1), 0.6, colors.HexColor('#DCE5F0')),
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('LEFTPADDING', (0, 0), (-1, -1), 10),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 10),
+                ('TOPPADDING', (0, 0), (-1, 0), 9),
+                ('BOTTOMPADDING', (0, 0), (-1, 0), 3),
+                ('TOPPADDING', (0, 1), (-1, 1), 0),
+                ('BOTTOMPADDING', (0, 1), (-1, 1), 9),
+            ]))
+            return tarjeta
+
+        tarjetas_datos = [tarjeta_dato(etiqueta, valor)
+                          for etiqueta, valor in datos_oferta]
+        ancho_columnas = [
+            ancho_tarjeta, separacion_tarjetas,
+            ancho_tarjeta, separacion_tarjetas,
+            ancho_tarjeta,
+        ]
+        bloque_datos = []
+        for inicio in range(0, len(tarjetas_datos), 3):
+            fila_tarjetas = []
+            for tarjeta in tarjetas_datos[inicio:inicio + 3]:
+                if fila_tarjetas:
+                    fila_tarjetas.append('')
+                fila_tarjetas.append(tarjeta)
+            fila = Table([fila_tarjetas], colWidths=ancho_columnas, hAlign='LEFT')
+            fila.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP')]))
+            bloque_datos.append(fila)
+            if inicio + 3 < len(tarjetas_datos):
+                bloque_datos.append(Spacer(1, separacion_tarjetas))
+        contenido = [
+            parrafo('Reporte de oferta y postulaciones', titulo_estilo),
+            parrafo(oferta.nombre, oferta_estilo),
+            parrafo(
+                f'{len(postulaciones)} '
+                f'{"postulación" if len(postulaciones) == 1 else "postulaciones"}',
+                subtitulo_estilo,
+            ),
+            Spacer(1, 8),
+            parrafo('Resumen de la oferta', seccion_estilo),
+        ]
+        contenido.extend(bloque_datos)
+        contenido.extend([
+            Spacer(1, 6),
+            parrafo('Descripción', seccion_estilo),
+            parrafo_multilinea(oferta.descripcion, detalle_estilo),
+            Spacer(1, 4),
+            parrafo('Requisitos', seccion_estilo),
+            parrafo_multilinea(oferta.requisitos, detalle_estilo),
+            Spacer(1, 8),
+            parrafo('Postulados', seccion_estilo),
+        ])
+        if postulaciones:
+            filas = [[
+                parrafo('Aspirante', encabezado_estilo),
+                parrafo('Documento', encabezado_estilo),
+                parrafo('Contacto', encabezado_estilo),
+                parrafo('Estado', encabezado_estilo),
+                parrafo('Fecha de postulación', encabezado_estilo),
+                parrafo('Hoja de vida', encabezado_estilo),
+            ]]
+            for postulacion in postulaciones:
+                usuario = postulacion.usuario
+                hoja_vida = getattr(usuario, 'hoja_vida', None)
+                contacto = Paragraph(
+                    f'{escape(usuario.email)}<br/>Tel. {escape(str(usuario.telefono))}',
+                    celda_estilo,
+                )
+                filas.append([
+                    parrafo(usuario.get_full_name(), celda_estilo),
+                    parrafo(
+                        f'{usuario.get_tipo_documento_display()} {usuario.numero_documento}',
+                        celda_estilo,
+                    ),
+                    contacto,
+                    parrafo(postulacion.get_estado_display(), celda_estilo),
+                    parrafo(
+                        timezone.localtime(postulacion.fecha_postulacion).strftime('%d/%m/%Y'),
+                        celda_estilo,
+                    ),
+                    parrafo('Sí' if hoja_vida else 'No', celda_estilo),
+                ])
+            tabla_postulados = Table(
+                filas,
+                colWidths=[4.2 * cm, 3.3 * cm, 8.6 * cm, 3.6 * cm, 4.1 * cm, 2.5 * cm],
+                repeatRows=1,
+                hAlign='LEFT',
+            )
+            tabla_postulados.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0D1F3C')),
+                ('ROWBACKGROUNDS', (0, 1), (-1, -1),
+                 [colors.white, colors.HexColor('#F2F5FA')]),
+                ('GRID', (0, 0), (-1, -1), 0.35, colors.HexColor('#DCE3EE')),
+                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                ('LEFTPADDING', (0, 0), (-1, -1), 6),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+                ('TOPPADDING', (0, 0), (-1, -1), 6),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+            ]))
+            contenido.append(tabla_postulados)
+        else:
+            contenido.append(parrafo('Esta oferta todavía no tiene postulados.', detalle_estilo))
+
+        documento.build(contenido)
+        respuesta = HttpResponse(buffer.getvalue(), content_type='application/pdf')
+        respuesta['Content-Disposition'] = (
+            f'inline; filename="reporte_oferta_{oferta.pk}_postulados.pdf"'
+        )
+        return respuesta
 
 
 class EmpresaHojaVidaView(SoloRepresentanteMixin, View):

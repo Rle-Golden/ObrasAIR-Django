@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     AspirantePostulacionesView,
     EmpresaHojaVidaView,
+    EmpresaOfertaPostuladosPdfView,
     EmpresaOfertasPdfView,
     EmpresaPostulacionEstadoView,
     EmpresaPostulacionesPdfView,
@@ -20,6 +21,8 @@ urlpatterns = [
          name='empresa_postulaciones_pdf'),
     path('empresa/postulaciones/ofertas.pdf', EmpresaOfertasPdfView.as_view(),
          name='empresa_ofertas_pdf'),
+    path('empresa/postulaciones/oferta/<int:pk>/reporte.pdf',
+         EmpresaOfertaPostuladosPdfView.as_view(), name='empresa_oferta_postulados_pdf'),
     path('empresa/postulaciones/<int:pk>/hoja-de-vida/', EmpresaHojaVidaView.as_view(),
          name='empresa_hoja_vida'),
     path('empresa/postulaciones/<int:pk>/estado/', EmpresaPostulacionEstadoView.as_view(),

@@ -1,6 +1,7 @@
 import re
 
 from django import forms
+from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.validators import RegexValidator
 from django.db import transaction
@@ -375,3 +376,25 @@ class HojaVidaForm(forms.Form):
             raise forms.ValidationError('El archivo no parece un PDF válido.')
         archivo.seek(0)
         return archivo
+
+
+class RecuperarContrasenaForm(PasswordResetForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['email'].label = 'Correo electrónico'
+        self.fields['email'].widget.attrs.update({
+            'placeholder': 'nombre@gmail.com',
+            'autocomplete': 'email',
+            'autofocus': 'autofocus',
+        })
+
+
+class CambiarContrasenaForm(SetPasswordForm):
+    error_messages = {
+        'password_mismatch': 'Las contraseñas no coinciden.',
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['new_password1'].label = 'Nueva contraseña'
+        self.fields['new_password2'].label = 'Confirmar nueva contraseña'

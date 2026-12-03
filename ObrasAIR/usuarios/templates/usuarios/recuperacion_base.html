@@ -1,0 +1,43 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}Recuperar contraseña | ObrasAIR{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'usuarios/index_style.css' %}">
+    <link rel="stylesheet" href="{% static 'usuarios/inicio_sesion.css' %}">
+    <link rel="stylesheet" href="{% static 'usuarios/recuperacion_contrasena.css' %}">
+</head>
+<body>
+<nav>
+    <div class="wrap">
+        <a href="{% url 'inicio' %}" class="logo">
+            <img src="{% static 'usuarios/img/logo.png' %}" alt="" class="logo-img">
+            <span>ObrasAIR</span>
+        </a>
+        <div class="nav-actions" style="margin-left:auto">
+            <a href="{% url 'inicio' %}" class="btn btn-ghost">Inicio</a>
+            <a href="{% url 'login' %}" class="btn btn-primary">Iniciar sesión</a>
+        </div>
+    </div>
+</nav>
+
+<main class="pagina-auth">
+    <section class="recuperacion-card">
+        <a href="{% url 'login' %}" class="recuperacion-volver">Volver a iniciar sesión</a>
+        {% block contenido %}{% endblock %}
+    </section>
+</main>
+
+<footer class="footer-auth">
+    <div class="wrap">
+        <p>&copy; 2026 ObrasAIR. Todos los derechos reservados.</p>
+        <div class="f-legal">
+            <a href="#">Términos y condiciones</a>
+            <a href="#">Política de privacidad</a>
+        </div>
+    </div>
+</footer>
+</body>
+</html>
