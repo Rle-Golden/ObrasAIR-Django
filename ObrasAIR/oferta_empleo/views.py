@@ -1,6 +1,11 @@
+import csv
+from io import StringIO
+
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -149,7 +154,9 @@ def filtrar_ofertas_empresa(get, empresa, mias):
     return ofertas.order_by(*orden.get(f['orden'], ('-fecha_creacion',))), f
 
 
-def _render_ofertas(request, empresa, mias=None, form=None, form_action=None, titulo_modal='Publicar oferta'):
+def _render_ofertas(
+        request, empresa, mias=None, form=None, form_action=None,
+        titulo_modal='Publicar oferta', carga_errores=None, abrir_modal_carga=False):
     """Pinta la página. Si llega un formulario con errores, reabre la ventana."""
     if mias is None:
         mias = request.GET.get('vista') == 'mias'
@@ -177,6 +184,8 @@ def _render_ofertas(request, empresa, mias=None, form=None, form_action=None, ti
         'form_action': form_action or reverse('empresa_oferta_crear'),
         'titulo_modal': titulo_modal,
         'abrir_modal': bool(form is not None and form.errors),
+        'carga_errores': carga_errores or [],
+        'abrir_modal_carga': abrir_modal_carga,
     })
 
 
@@ -209,6 +218,126 @@ class EmpresaOfertaCrearView(SoloRepresentanteMixin, View):
             return _volver(request)
         return _render_ofertas(request, empresa, mias=True, form=form,
                                form_action=reverse('empresa_oferta_crear'))
+
+
+class EmpresaOfertaCsvEjemploView(SoloRepresentanteMixin, View):
+    def get(self, request):
+        empresa = _empresa_de(request)
+        if empresa is None or not empresa.activa:
+            messages.error(request, 'Tu cuenta no está vinculada a una empresa activa.')
+            return redirect('empresa_ofertas')
+
+        respuesta = HttpResponse(content_type='text/csv; charset=utf-8')
+        respuesta['Content-Disposition'] = 'attachment; filename="ejemplo_ofertas.csv"'
+        respuesta.write('\ufeff')
+        escritor = csv.writer(respuesta)
+        escritor.writerow(OfertaEmpleoForm.Meta.fields)
+        return respuesta
+
+
+class EmpresaOfertasCargaMasivaView(SoloRepresentanteMixin, View):
+    def _mostrar_errores(self, request, empresa, errores):
+        return _render_ofertas(
+            request,
+            empresa,
+            mias=True,
+            carga_errores=errores,
+            abrir_modal_carga=True,
+        )
+
+    def post(self, request):
+        empresa = _empresa_de(request)
+        if empresa is None or not empresa.activa:
+            messages.error(request, 'Tu cuenta no está vinculada a una empresa activa.')
+            return redirect('empresa_ofertas')
+
+        archivo = request.FILES.get('archivo_csv')
+        if archivo is None:
+            return self._mostrar_errores(request, empresa, ['Selecciona un archivo CSV.'])
+        if not archivo.name.lower().endswith('.csv'):
+            return self._mostrar_errores(
+                request, empresa, ['El archivo debe tener la extensión .csv.'])
+
+        try:
+            contenido = archivo.read().decode('utf-8-sig')
+        except UnicodeDecodeError:
+            return self._mostrar_errores(
+                request, empresa, ['El archivo debe estar codificado en UTF-8.'])
+
+        primera_linea = contenido.splitlines()[0] if contenido.splitlines() else ''
+        delimitador = ';' if primera_linea.count(';') > primera_linea.count(',') else ','
+        lector = csv.reader(StringIO(contenido), delimiter=delimitador, strict=True)
+        try:
+            encabezados = next(lector, None)
+        except csv.Error:
+            return self._mostrar_errores(
+                request, empresa, ['El encabezado del archivo CSV tiene un formato inválido.'])
+        if not encabezados:
+            return self._mostrar_errores(request, empresa, ['El archivo CSV está vacío.'])
+
+        encabezados = [encabezado.strip().lower() for encabezado in encabezados]
+        campos_requeridos = tuple(OfertaEmpleoForm.Meta.fields)
+        faltantes = [campo for campo in campos_requeridos if campo not in encabezados]
+        desconocidos = [campo for campo in encabezados if campo not in campos_requeridos]
+        if len(set(encabezados)) != len(encabezados) or faltantes or desconocidos:
+            errores = []
+            if faltantes:
+                errores.append(f'Faltan columnas: {", ".join(faltantes)}.')
+            if desconocidos:
+                errores.append(f'Columnas no reconocidas: {", ".join(desconocidos)}.')
+            if len(set(encabezados)) != len(encabezados):
+                errores.append('El encabezado contiene columnas repetidas.')
+            errores.append(
+                f'Usa estas columnas: {", ".join(campos_requeridos)}.')
+            return self._mostrar_errores(request, empresa, errores)
+
+        formularios_validos = []
+        errores = []
+        try:
+            for numero_fila, valores in enumerate(lector, start=2):
+                if not valores or not any(valor.strip() for valor in valores):
+                    continue
+                if len(valores) != len(encabezados):
+                    errores.append(
+                        f'Fila {numero_fila}: contiene {len(valores)} valores; '
+                        f'se esperaban {len(encabezados)}.')
+                    continue
+
+                datos = dict(zip(encabezados, (valor.strip() for valor in valores)))
+                formulario = OfertaEmpleoForm(data=datos)
+                if formulario.is_valid():
+                    formularios_validos.append(formulario)
+                else:
+                    for campo, mensajes_error in formulario.errors.items():
+                        etiqueta = (
+                            formulario.fields[campo].label
+                            if campo in formulario.fields else 'Oferta'
+                        )
+                        errores.extend(
+                            f'Fila {numero_fila}, {etiqueta}: {mensaje}'
+                            for mensaje in mensajes_error
+                        )
+        except csv.Error:
+            errores.append(
+                f'El CSV tiene un formato inválido cerca de la fila {lector.line_num}.')
+
+        if not formularios_validos and not errores:
+            errores.append('El archivo no contiene filas con ofertas para cargar.')
+        if errores:
+            return self._mostrar_errores(request, empresa, errores)
+
+        with transaction.atomic():
+            for formulario in formularios_validos:
+                oferta = formulario.save(commit=False)
+                oferta.empresa = empresa
+                oferta.activa = True
+                oferta.save()
+
+        messages.success(
+            request,
+            f'Se cargaron {len(formularios_validos)} ofertas correctamente.',
+        )
+        return redirect(f"{reverse('empresa_ofertas')}?vista=mias")
 
 
 class EmpresaOfertaEditarView(SoloRepresentanteMixin, View):

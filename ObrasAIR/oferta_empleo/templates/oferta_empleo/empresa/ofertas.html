@@ -4,6 +4,7 @@
 {% block titulo %}Ofertas de empleo{% endblock %}
 {% block banda_titulo %}Ofertas de empleo{% endblock %}
 {% block banda_texto %}{% if mias and empresa %}Publica y administra las ofertas de {{ empresa.nombre_comercial }}.{% else %}Consulta las ofertas del mercado y publica las de tu empresa.{% endif %}{% endblock %}
+{% block banda_accion %}{% if puede_publicar %}<button type="button" class="btn btn-light" data-abrir-carga-masiva>Carga masiva</button>{% endif %}{% endblock %}
 {% block css %}
 <link rel="stylesheet" href="{% static 'usuarios/perfil.css' %}">
 <link rel="stylesheet" href="{% static 'usuarios/registro.css' %}">
@@ -252,6 +253,51 @@
     </div>
 </div>
 
+{% if puede_publicar %}
+<dialog id="modal-carga-masiva" class="modal modal-carga-masiva"
+        data-abrir="{% if abrir_modal_carga %}1{% else %}0{% endif %}">
+    <form method="post" action="{% url 'empresa_ofertas_carga_masiva' %}"
+          enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="carga-cabecera">
+            <h2>Carga masiva de ofertas</h2>
+            <p>Selecciona un archivo CSV. Si una fila tiene errores, no se cargará ninguna oferta.</p>
+        </div>
+
+        <div class="carga-cuerpo">
+            <div class="carga-archivo">
+                <label for="archivo-csv">Seleccionar archivo</label>
+                <input id="archivo-csv" name="archivo_csv" type="file" accept=".csv,text/csv" required>
+            </div>
+            <p class="carga-ayuda">
+                El ejemplo solo incluye los encabezados; agrega tus ofertas antes de cargarlo.
+                Usa la fecha YYYY-MM-DD. Jornada: completo, medio u horas; contrato: fijo,
+                indefinido, servicios, obra o aprendizaje. El cargo debe coincidir con uno de los
+                cargos disponibles en el formulario de oferta.
+            </p>
+
+            {% if carga_errores %}
+            <div class="msg error carga-errores" role="alert">
+                <b>No se cargaron las ofertas. Corrige estos errores y vuelve a intentar:</b>
+                <ul>
+                    {% for error in carga_errores %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="carga-footer">
+            <a class="btn btn-outline btn-ejemplo"
+               href="{% url 'empresa_ofertas_csv_ejemplo' %}">Ejemplo de archivo</a>
+            <div class="modal-acc">
+                <button type="button" class="btn btn-outline" id="carga-masiva-cancelar">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Cargar</button>
+            </div>
+        </div>
+    </form>
+</dialog>
+{% endif %}
+
 {# Publicar / editar oferta #}
 {% if puede_publicar %}
 <dialog id="modal-oferta" class="modal modal-oferta" data-abrir="{% if abrir_modal %}1{% endif %}">
@@ -302,6 +348,7 @@
     var formEliminar = document.getElementById('form-eliminar');
     var modalOferta = document.getElementById('modal-oferta');
     var formOferta = document.getElementById('form-oferta');
+    var modalCargaMasiva = document.getElementById('modal-carga-masiva');
     var vistaTarjetas = document.getElementById('vista-tarjetas');
     var vistaMaestro = document.getElementById('vista-maestro');
     var panelDetalle = document.getElementById('detalle-oferta');
@@ -311,6 +358,19 @@
     var actual = '';
 
     function pl(n, uno, varios) { return n + ' ' + (Number(n) === 1 ? uno : varios); }
+
+    if (modalCargaMasiva) {
+        document.querySelectorAll('[data-abrir-carga-masiva]').forEach(function (b) {
+            b.addEventListener('click', function () { modalCargaMasiva.showModal(); });
+        });
+        document.getElementById('carga-masiva-cancelar').addEventListener('click', function () {
+            modalCargaMasiva.close();
+        });
+        modalCargaMasiva.addEventListener('click', function (e) {
+            if (e.target === modalCargaMasiva) modalCargaMasiva.close();
+        });
+        if (modalCargaMasiva.dataset.abrir === '1') modalCargaMasiva.showModal();
+    }
 
     /* Los filtros de lista se aplican al cambiarlos */
     document.querySelectorAll('[data-autoenvio]').forEach(function (s) {

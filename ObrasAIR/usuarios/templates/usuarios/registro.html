@@ -49,6 +49,7 @@
                             <div class="campo{% if campo.name in form.completos %} completo{% endif %}{% if campo.errors %} con-error{% endif %}">
                                 <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required %} <span class="opcional">(opcional)</span>{% endif %}</label>
                                 {{ campo }}
+                                {% if campo.help_text %}<span class="ayuda">{{ campo.help_text }}</span>{% endif %}
                                 {% for e in campo.errors %}<span class="error">{{ e }}</span>{% endfor %}
                             </div>
                             {% endfor %}

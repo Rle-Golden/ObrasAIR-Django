@@ -44,6 +44,128 @@
 	margin-top: 10px;
 }
 
+.modal-carga-masiva {
+	width: min(680px, 92vw);
+	max-height: 90vh;
+	overflow-y: auto;
+	padding: 0;
+	border-radius: 20px;
+}
+
+.modal-carga-masiva form {
+	padding: 0;
+}
+
+.carga-cabecera {
+	padding: 24px 30px 22px;
+	color: var(--white);
+	background: linear-gradient(135deg, var(--navy), var(--navy-light));
+}
+
+.carga-cabecera h2 {
+	margin-bottom: 8px;
+	color: var(--white);
+	font: 800 29px/1.05 'Barlow Condensed', sans-serif;
+}
+
+.carga-cabecera p {
+	margin: 0;
+	color: rgba(255, 255, 255, .82);
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.carga-cuerpo {
+	padding: 24px 30px 0;
+}
+
+.modal-carga-masiva .carga-archivo {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	min-height: 62px;
+	padding: 10px 14px;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	background: var(--fog);
+}
+
+.carga-archivo label {
+	flex: 0 0 130px;
+	color: var(--navy);
+	font-size: 14px;
+	font-weight: 700;
+}
+
+.modal-carga-masiva .carga-archivo input {
+	flex: 1;
+	min-width: 0;
+	width: 100%;
+	color: var(--text-mid);
+	font: 500 14px 'Barlow', sans-serif;
+}
+
+.modal-carga-masiva .carga-archivo input::file-selector-button {
+	margin-right: 12px;
+	padding: 9px 14px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--blue-pale);
+	color: var(--blue-deep);
+	font: 700 13px 'Barlow', sans-serif;
+	cursor: pointer;
+}
+
+.modal-carga-masiva .carga-archivo input::file-selector-button:hover {
+	background: #d7ecff;
+}
+
+.modal-carga-masiva .carga-ayuda {
+	margin: 12px 0 0;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.carga-errores {
+	max-height: 190px;
+	overflow-y: auto;
+	margin: 14px 0 0;
+	padding: 12px 14px;
+}
+
+.carga-errores ul {
+	margin: 8px 0 0 20px;
+}
+
+.carga-errores li + li {
+	margin-top: 4px;
+}
+
+.carga-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	margin-top: 0;
+	padding: 20px 30px 24px;
+	border-top: 1px solid var(--border);
+}
+
+.carga-footer .modal-acc {
+	margin: 0;
+}
+
+.carga-footer .btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+}
+
+.carga-footer .btn-ejemplo {
+	white-space: nowrap;
+}
+
 .campo[hidden] {
 	display: none;
 }
@@ -92,5 +214,27 @@
 	.oe-tabs a {
 		flex: 1;
 		justify-content: center;
+	}
+
+	.carga-cabecera {
+		padding: 22px 22px 20px;
+	}
+
+	.carga-cuerpo {
+		padding: 20px 22px 0;
+	}
+
+	.carga-footer {
+		padding: 16px 22px 20px;
+	}
+
+	.modal-carga-masiva .carga-archivo {
+		align-items: flex-start;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.carga-archivo label {
+		flex: none;
 	}
 }

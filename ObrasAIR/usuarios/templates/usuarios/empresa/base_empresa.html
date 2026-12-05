@@ -42,7 +42,10 @@
             <h1>{% block banda_titulo %}{% endblock %}</h1>
             <p>{% block banda_texto %}{% endblock %}</p>
         </div>
-        <span class="fecha">{% now "l j \d\e F \d\e Y" %}</span>
+        <div class="banda-acciones">
+            {% block banda_accion %}{% endblock %}
+            <span class="fecha">{% now "l j \d\e F \d\e Y" %}</span>
+        </div>
     </div>
 </header>
 

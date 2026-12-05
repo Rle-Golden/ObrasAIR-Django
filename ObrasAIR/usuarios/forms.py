@@ -87,10 +87,22 @@ class RegistroForm(forms.Form):
         }),
     )
     password = forms.CharField(
-        label='Contraseña', widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+        label='Contraseña',
+        help_text=(
+            'Mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo. '
+            'Evita claves comunes o datos personales.'
+        ),
+        widget=forms.PasswordInput(attrs={
+            'autocomplete': 'new-password',
+            'minlength': '12',
+        }),
     )
     confirmar_password = forms.CharField(
-        label='Confirmar contraseña', widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+        label='Confirmar contraseña',
+        widget=forms.PasswordInput(attrs={
+            'autocomplete': 'new-password',
+            'minlength': '12',
+        }),
     )
 
     # Datos de la empresa (obligatorios solo si el rol es empresa)
@@ -186,7 +198,14 @@ class RegistroForm(forms.Form):
                 self.add_error('confirmar_password', 'Las contraseñas no coinciden.')
             else:
                 try:
-                    validate_password(d['password'])
+                    usuario = Usuario(
+                        email=d.get('email', ''),
+                        primer_nombre=d.get('primer_nombre', ''),
+                        segundo_nombre=d.get('segundo_nombre') or '',
+                        primer_apellido=d.get('primer_apellido', ''),
+                        segundo_apellido=d.get('segundo_apellido') or '',
+                    )
+                    validate_password(d['password'], user=usuario)
                 except forms.ValidationError as e:
                     self.add_error('password', e)
 

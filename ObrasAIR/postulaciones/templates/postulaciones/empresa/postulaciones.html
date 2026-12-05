@@ -98,6 +98,14 @@
                         <option value="nombre" {% if f.orden == 'nombre' %}selected{% endif %}>Nombre del aspirante</option>
                     </select>
                 </div>
+                <div class="field">
+                    <label for="desde">Desde</label>
+                    <input id="desde" name="desde" type="date" value="{{ f.desde }}">
+                </div>
+                <div class="field">
+                    <label for="hasta">Hasta</label>
+                    <input id="hasta" name="hasta" type="date" value="{{ f.hasta }}">
+                </div>
             </div>
         </form>
     </section>
@@ -170,6 +178,8 @@
                     </div>
 
                     <dl class="datos od-datos">
+                        <div class="completo"><dt>Descripción</dt><dd>{{ o.descripcion|linebreaksbr }}</dd></div>
+                        <div class="completo"><dt>Requisitos</dt><dd>{{ o.requisitos|linebreaksbr }}</dd></div>
                         <div><dt>Publicada</dt><dd>Hace {{ o.fecha_creacion|timesince }}</dd></div>
                         <div><dt>Cierra</dt><dd>{{ o.fecha_cierre|date:"j M Y" }}</dd></div>
                         <div class="completo"><dt>Dirección del puesto</dt><dd>{{ o.direccion }}</dd></div>
@@ -237,18 +247,6 @@
                             </table>
                         </div>
                     </section>
-
-                    <details class="od-mas">
-                        <summary>Ver descripción y requisitos de la oferta</summary>
-                        <div class="od-bloque">
-                            <h3>Descripción</h3>
-                            <p>{{ o.descripcion|linebreaksbr }}</p>
-                        </div>
-                        <div class="od-bloque">
-                            <h3>Requisitos</h3>
-                            <p>{{ o.requisitos|linebreaksbr }}</p>
-                        </div>
-                    </details>
                 </article>
                 {% endfor %}
             </section>

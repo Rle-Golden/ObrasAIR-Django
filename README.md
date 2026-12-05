@@ -85,7 +85,7 @@ de obra, electricistas, plomeros, soldadores, obreros y demás oficios.
            'ENGINE': 'django.db.backends.mysql',
            'NAME': 'obras_air',
            'USER': 'root',
-           'PASSWORD': 'admin123',
+           'PASSWORD': '',
            'HOST': 'localhost',
            'PORT': '3306',
            'OPTIONS': {'charset': 'utf8mb4'},

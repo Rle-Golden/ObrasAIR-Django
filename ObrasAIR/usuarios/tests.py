@@ -188,6 +188,44 @@ class ValidacionRegistroTests(SimpleTestCase):
     def setUp(self):
         self.form = RegistroForm()
 
+    def _validar_clave_registro(self, password, email='ana@example.com'):
+        data = {
+            'rol': 'Aspirante',
+            'tipo_documento': 'CC',
+            'numero_documento': '12345678',
+            'primer_nombre': 'Ana',
+            'segundo_nombre': '',
+            'primer_apellido': 'Lopez',
+            'segundo_apellido': '',
+            'email': email,
+            'telefono': '3123456789',
+            'direccion': 'Calle 10 # 3-40',
+            'password': password,
+            'confirmar_password': password,
+        }
+        with patch('usuarios.forms.Usuario.objects.filter') as buscar_usuario:
+            buscar_usuario.return_value.exists.return_value = False
+            form = RegistroForm(data=data)
+            es_valido = form.is_valid()
+        return es_valido, form
+
+    def test_registro_rechaza_clave_sin_composicion_fuerte(self):
+        es_valido, form = self._validar_clave_registro('ClaveLarga12345')
+
+        self.assertFalse(es_valido)
+        self.assertIn('password', form.errors)
+
+    def test_registro_acepta_clave_fuerte(self):
+        es_valido, form = self._validar_clave_registro('Roble-Azul-49!Luna')
+
+        self.assertTrue(es_valido, form.errors)
+
+    def test_registro_rechaza_clave_similar_al_correo(self):
+        es_valido, form = self._validar_clave_registro('ana@example.com-123!Aa')
+
+        self.assertFalse(es_valido)
+        self.assertIn('password', form.errors)
+
     def test_campos_numericos_rechazan_letras(self):
         valores = {
             'numero_documento': '1234a6',

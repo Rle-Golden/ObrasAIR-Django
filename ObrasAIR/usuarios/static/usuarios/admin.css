@@ -72,6 +72,13 @@
 	flex-wrap: wrap;
 }
 
+.banda-acciones {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 12px;
+}
+
 .banda h1 {
 	font-weight: 800;
 	font-size: clamp(36px, 4.6vw, 52px);

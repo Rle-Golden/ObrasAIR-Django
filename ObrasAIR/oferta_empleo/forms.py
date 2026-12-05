@@ -155,7 +155,7 @@ class OfertaEmpleoForm(forms.ModelForm):
             'descripcion': forms.Textarea(attrs={'rows': 4, 'maxlength': 400}),
             'requisitos': forms.Textarea(attrs={'rows': 3, 'maxlength': 200}),
             'tiempo_horas': forms.NumberInput(attrs={'min': 1}),
-            'salario': forms.NumberInput(attrs={'min': 0, 'step': 1}),
+            'salario': forms.NumberInput(attrs={'min': 500000, 'step': 1}),
             'direccion': forms.TextInput(attrs={'maxlength': 125}),
         }
 
@@ -191,8 +191,8 @@ class OfertaEmpleoForm(forms.ModelForm):
 
     def clean_salario(self):
         salario = self.cleaned_data['salario']
-        if salario is None or salario <= 0:
-            raise ValidationError('Indica un salario mayor que cero.')
+        if salario is None or salario < 500000:
+            raise ValidationError('El salario mínimo es de $500.000 COP.')
         return salario
 
     def clean_fecha_cierre(self):

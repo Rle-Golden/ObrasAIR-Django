@@ -30,14 +30,14 @@
 
 .filtros-opciones {
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 10px;
 	padding-top: 10px;
 	border-top: 1px solid #E3EAF2;
 }
 
 .filtros-form.filtros-emp.con-filtro-empresa .filtros-opciones {
-	grid-template-columns: repeat(6, minmax(0, 1fr));
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .filtros-emp .field {
@@ -327,19 +327,6 @@
 .od-nota {
 	font-size: 13px;
 	color: var(--text-mid);
-}
-
-.od-mas {
-	margin-top: 22px;
-	padding-top: 16px;
-	border-top: 1px solid var(--border);
-}
-
-.od-mas summary {
-	cursor: pointer;
-	font-weight: 600;
-	font-size: 14.5px;
-	color: var(--blue-deep);
 }
 
 .perfil-datos {
