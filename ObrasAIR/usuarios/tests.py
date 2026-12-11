@@ -11,13 +11,13 @@ from django.contrib.messages.storage.fallback import FallbackStorage
 from django.core.mail import EmailMessage
 from django.test import RequestFactory
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.template.loader import render_to_string
 from django.urls import reverse
 
 from .email_backends import GmailAPIEmailBackend, GmailAPIError
-from .forms import RecuperarContrasenaForm, RegistroForm
+from .forms import CambiarContrasenaForm, RecuperarContrasenaForm, RegistroForm
 from .models import Usuario
 from .views import EmpresaGestionView, SoloAspiranteMixin, SoloRepresentanteMixin
-
 
 class GmailAPIEmailBackendTests(SimpleTestCase):
     class Respuesta:
@@ -283,6 +283,32 @@ class ValidacionRegistroTests(SimpleTestCase):
                 )
                 with self.assertRaises(ValidationError):
                     self.form.fields[nombre].clean('!!! <script>')
+
+
+class CambiarContrasenaFormTests(SimpleTestCase):
+    @override_settings(LANGUAGE_CODE='es-co')
+    def test_ayuda_de_validacion_de_contrasena_esta_en_espanol(self):
+        form = CambiarContrasenaForm(user=None)
+        texto_ayuda = str(form.fields['new_password1'].help_text)
+
+        self.assertIn('contraseña', texto_ayuda.lower())
+        self.assertNotIn('your password', texto_ayuda.lower())
+
+    def test_requisitos_y_medidor_aparecen_debajo_de_confirmar_contrasena(self):
+        form = CambiarContrasenaForm(user=None)
+        html = render_to_string(
+            'usuarios/password_reset_confirm.html',
+            {'validlink': True, 'form': form},
+        )
+
+        confirmar = html.index('id="id_new_password2"')
+        medidor = html.index('class="password-security"')
+        self.assertLess(confirmar, medidor)
+        self.assertIn('role="progressbar"', html)
+        self.assertIn('data-strength-percentage', html)
+        self.assertEqual(html.count('data-password-rule='), 5)
+        self.assertIn('data-rule-summary', html)
+        self.assertNotIn('password-strength-status', html)
 
 
 class PermisosGestionEmpresaTests(SimpleTestCase):

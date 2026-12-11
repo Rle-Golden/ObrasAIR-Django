@@ -14,7 +14,6 @@ from django.core.mail.backends.base import BaseEmailBackend
 class GmailAPIError(Exception):
     pass
 
-
 class GmailAPIEmailBackend(BaseEmailBackend):
     token_url = 'https://oauth2.googleapis.com/token'
     send_url = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send'

@@ -37,6 +37,161 @@
 	margin-bottom: 18px;
 }
 
+.password-security {
+	margin: -7px 0 18px;
+	padding: 0 2px;
+}
+
+.password-strength-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.password-strength-heading {
+	margin-bottom: 6px;
+	color: #64748B;
+	font-size: 12px;
+}
+
+.password-strength-percentage {
+	min-width: 40px;
+	padding: 2px 7px;
+	border-radius: 999px;
+	background: #F1F5F9;
+	color: #64748B;
+	font-size: 12px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+	transition: color 180ms ease, background-color 180ms ease;
+}
+
+.password-strength-percentage[data-level="weak"] {
+	background: #FEF2F2;
+	color: #B91C1C;
+}
+
+.password-strength-percentage[data-level="medium"] {
+	background: #FFFBEB;
+	color: #B45309;
+}
+
+.password-strength-percentage[data-level="good"] {
+	background: #F0F9FF;
+	color: #0369A1;
+}
+
+.password-strength-percentage[data-level="strong"] {
+	background: #F0FDF4;
+	color: #15803D;
+}
+
+.password-strength-track {
+	height: 4px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: #E2E8F0;
+}
+
+.password-strength-fill {
+	display: block;
+	width: 0;
+	height: 100%;
+	border-radius: inherit;
+	background: #94A3B8;
+	transition: width 180ms ease, background-color 180ms ease;
+}
+
+.password-strength-track[data-level="weak"] .password-strength-fill {
+	background: #DC2626;
+}
+
+.password-strength-track[data-level="medium"] .password-strength-fill {
+	background: #D97706;
+}
+
+.password-strength-track[data-level="good"] .password-strength-fill {
+	background: #0284C7;
+}
+
+.password-strength-track[data-level="strong"] .password-strength-fill {
+	background: #16A34A;
+}
+
+.password-rule-list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 6px 12px;
+	margin: 9px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.password-rule-list li {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	color: #64748B;
+	font-size: 12px;
+	line-height: 1.35;
+}
+
+.password-rule-list li::before {
+	width: 7px;
+	height: 7px;
+	flex: 0 0 7px;
+	border: 1px solid #CBD5E1;
+	border-radius: 50%;
+	content: '';
+}
+
+.password-rule-list li[data-valid="true"]::before {
+	border-color: #16A34A;
+	background: #16A34A;
+}
+
+.password-rule-name {
+	min-width: 0;
+}
+
+.password-rule-state {
+	margin-left: auto;
+	color: #94A3B8;
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+.password-rule-list li[data-valid="true"] .password-rule-state {
+	color: #15803D;
+}
+
+.password-rules {
+	margin-top: 8px;
+}
+
+.password-rule-summary {
+	margin: 7px 0 0;
+	color: #64748B;
+	font-size: 11px;
+}
+
+.password-rules summary {
+	width: fit-content;
+	color: #64748B;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.password-rules > p {
+	margin: 0;
+	color: #64748B;
+	font-size: 11px;
+	line-height: 1.4;
+}
+
 .recuperacion-card .enviar {
 	display: grid;
 	width: 100%;
@@ -66,6 +221,12 @@
 	margin: 22px 0 0;
 }
 
+@media (max-width: 420px) {
+	.password-rule-list {
+		grid-template-columns: 1fr;
+	}
+}
+
 @media (max-width: 560px) {
 	.recuperacion-card {
 		padding: 30px 24px;
@@ -75,4 +236,5 @@
 	.recuperacion-card h1 {
 		font-size: 30px;
 	}
+
 }
